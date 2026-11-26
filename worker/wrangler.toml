@@ -1,0 +1,28 @@
+# Cloudflare Worker do Ofício Falado: transcrição (Whisper) e redação (IA). PROMPT_MESTRE, seção 9.
+name = "oficio-falado-api"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+[ai]
+binding = "AI"
+
+[vars]
+# Endereços que podem chamar a API (separe por vírgula). Site publicado em nossopeixe.github.io.
+ALLOWED_ORIGIN = "https://nossopeixe.github.io,http://localhost:5173,http://localhost:4173"
+
+# Limites por IP e por minuto (o Workers só aceita janelas de 10 ou 60 segundos).
+[[ratelimits]]
+name = "LIMITE_TRANSCRICAO"
+namespace_id = "4101"
+  [ratelimits.simple]
+  limit = 12
+  period = 60
+
+[[ratelimits]]
+name = "LIMITE_REDACAO"
+namespace_id = "4102"
+  [ratelimits.simple]
+  limit = 6
+  period = 60
+
+# Fallback opcional (não é obrigatório): npx wrangler secret put GROQ_API_KEY

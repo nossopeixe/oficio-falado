@@ -1,0 +1,62 @@
+# Ofício Falado
+
+Aplicativo web (PWA) em que um pescador ou pescadora **fala** e recebe o **ofício da cooperativa pronto para assinar**, em **Word (.docx)** e **PDF**. Feito para quem lê pouco: toda tela fala, toda resposta pode ser dada falando ou tocando, e o app confirma os dados em vez de perguntar.
+
+- Hospedagem grátis no **GitHub Pages** (site estático, sem banco de dados, sem login).
+- IA opcional num **Cloudflare Worker** gratuito (`worker/`): transcrição com Whisper e redação formal. Sem ela, o app funciona com os modelos prontos e um redator simples.
+- Especificação completa: [`PROMPT_MESTRE.md`](PROMPT_MESTRE.md). Passo a passo para publicar: [`LEIA-ME.md`](LEIA-ME.md). Guia para a diretoria: [`GUIA-DE-CAMPO.md`](GUIA-DE-CAMPO.md).
+
+## Como funciona
+
+1. **Toque para começar** → o app se apresenta e pede o microfone.
+2. **Qual ofício?** → Petrobras (reuniões do GT), Contabilidade (Assembleias) ou Outro pedido.
+3. **Perguntas** → quase sempre "Está certo?" (número, data, quem assina). Fala livre só onde não dá para adivinhar.
+4. **Revisão** → a página aparece como vai sair; o app lê o resumo ou o ofício inteiro.
+5. **Pronto** → Guardar em Word, Guardar em PDF ou Mandar pelo WhatsApp; cartão "Como assinar".
+
+## Desenvolvimento
+
+```bash
+npm ci
+npm run dev                 # http://localhost:5173/oficio-falado/
+npm test                    # testes de unidade (normalizadores, documentos, Worker)
+npm run validar-modelos     # confere modelos .docx × modelos.json
+npm run test:e2e            # ponta a ponta no Chrome, com voz simulada
+npm run build               # gera dist/
+```
+
+Variáveis de build: `VITE_BASE` (caminho no Pages, ex.: `/oficio-falado/`) e `VITE_API_URL` (URL do Worker; vazia = sem IA). O endereço do Worker também pode ser definido por aparelho no modo técnico.
+
+## Estrutura
+
+```
+public/modelos/      modelos Word (docxtemplater) + modelos.json (perguntas) + entidades.json (cooperativa)
+public/fonts/        Liberation Sans (métrica da Arial) para o PDF — licença OFL
+src/documento/       preencher .docx, converter .docx → PDF (pdfmake), baixar e compartilhar
+src/fluxo/           motor de perguntas e montagem dos dados do ofício
+src/normalizar/      sim/não, números, datas, nomes, órgão, cargo, limpeza da fala, CNPJ
+src/voz/             falar (TTS) e ouvir (Web Speech / Whisper)
+src/redacao/         cliente do Worker e redator local (sem IA)
+src/telas/           Abertura, Escolher, Pergunta, Revisão, Pronto, Como assinar, Privacidade, Técnico
+worker/              Cloudflare Worker: /saude, /transcrever, /redigir
+e2e/                 testes Playwright com reconhecimento de voz simulado
+referencia/          conversor de referência, script de fidelidade, originais
+exemplos/            gabarito (.docx e .pdf) que os testes reproduzem
+```
+
+## Modelos de ofício
+
+Os `.docx` em `public/modelos/` podem ser editados no Word. Os campos são `{nome_do_campo}`; digite cada campo de uma vez, sem corrigir no meio. Depois rode `npm run validar-modelos`. O PDF é gerado **a partir do .docx preenchido**, então Word e PDF sempre saem iguais. Os modelos usam só parágrafos, negrito/itálico, tamanhos, alinhamento e quebras; tabela ou imagem exigem ampliar `src/documento/docxParaPdf.ts` e o teste de fidelidade.
+
+## Modo técnico
+
+Segure o logo "Ofício Falado" por 2 segundos e crie um PIN de 4 números. Ali dá para editar os dados da cooperativa (CNPJ validado), quem assina, a numeração, a voz, o endereço da IA, ver o histórico e, na revisão, editar o texto do ofício.
+
+## Privacidade e assinatura
+
+- Nada é guardado em servidor. O ofício e o histórico ficam só no celular (apagáveis em Privacidade). A fala vai ao serviço de voz do navegador ou ao Worker apenas para virar texto; o Worker não registra conteúdo. Aviso conforme a LGPD (Lei 13.709/2018, art. 33 — transferência internacional).
+- Assinatura: à caneta (sempre vale) ou pelo gov.br (conta prata/ouro, `assinador.iti.br`; Lei 14.063/2020). Para empresas privadas, confirmar se aceitam (MP 2.200-2/2001, art. 10, § 2º).
+
+## Licenças
+
+Código do app: do proprietário do repositório. Fontes Liberation Sans: SIL Open Font License 1.1 (`public/fonts/LICENSE-OFL.txt`). Atkinson Hyperlegible: SIL OFL 1.1.
