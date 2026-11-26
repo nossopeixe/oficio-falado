@@ -1,0 +1,41 @@
+{
+  "name": "oficio-falado",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Ofício Falado — o pescador fala e baixa o ofício pronto em Word e PDF",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "validar-modelos": "node scripts/validar-modelos.mjs",
+    "fidelidade": "node referencia/teste-fidelidade.mjs",
+    "test:watch": "vitest",
+    "worker:deploy": "cd worker && npm i && npx wrangler deploy"
+  },
+  "dependencies": {
+    "@fontsource/atkinson-hyperlegible": "^5.3.0",
+    "docx-preview": "^0.4.1",
+    "docxtemplater": "^3.71.1",
+    "pdfmake": "^0.2.23",
+    "pizzip": "^3.3.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.30.6"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.63.0",
+    "@types/pdfmake": "^0.3.5",
+    "@types/react": "^18.3.32",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^6.3.0",
+    "@xmldom/xmldom": "^0.9.12",
+    "jsdom": "^31.0.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2"
+  }
+}
