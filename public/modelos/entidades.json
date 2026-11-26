@@ -1,0 +1,25 @@
+{
+  "versao": 1,
+  "faseAtual": "4ª Fase",
+  "entidadePadrao": "coopacaf",
+  "entidades": [
+    {
+      "id": "coopacaf",
+      "nome": "Cooperativa de Pescadores Artesanais e Familiares de Cabo Frio",
+      "sigla": "COOPACAF",
+      "tipo": "Cooperativa",
+      "artigo": "A",
+      "prep": "da",
+      "cnpj": "47.664.322/0001-07",
+      "endereco": "Avenida Nilo Peçanha, 73, Loja 11, Centro – Cabo Frio/RJ – CEP 28930-000",
+      "municipio": "Cabo Frio",
+      "uf": "RJ",
+      "cidadeDaAssinatura": "Cabo Frio",
+      "ultimoNumeroOficio": { "ano": 2026, "numero": 13 },
+      "signatarios": [
+        { "nome": "Miguel Roberto da Silva", "cargo": "Presidente", "padrao": true }
+      ],
+      "_conferir": "Confirmar a razão social exata no cartão CNPJ: os ofícios originais alternam 'Cooperativa de Pescadores' e 'Cooperativa dos Pescadores'."
+    }
+  ]
+}
