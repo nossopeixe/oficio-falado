@@ -48,7 +48,7 @@ const REGRAS: Array<[RegExp, (r: string) => string]> = [
   [/^(?:encaminhar|enviar|mandar|encaminhamento)\s+/i, (r) => `Encaminhamento ${de(r)}`],
   [/^(?:reclamar|reclama[çc][aã]o)\s+/i, (r) => `Reclamação sobre ${semDe(r)}`],
   [/^(?:denunciar|den[uú]ncia)\s+/i, (r) => `Denúncia sobre ${semDe(r)}`],
-  [/^(?:informar|comunicar|avisar|comunica[çc][aã]o)\s+/i, (r) => `Comunicação sobre ${semDe(r)}`],
+  [/^(?:informar|comunicar|avisar|comunica[çc][aã]o)\s+/i, (r) => (/^(?:de\s+)?que\s/i.test(r) ? `Comunicação de que ${r.replace(/^(?:de\s+)?que\s+/i, '')}` : `Comunicação sobre ${semDe(r)}`)],
 ];
 
 // Começos que não fazem parte do assunto: "o assunto é", "é pra", "a gente quer"...
