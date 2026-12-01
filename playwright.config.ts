@@ -14,7 +14,7 @@ export default defineConfig({
     locale: 'pt-BR',
     ...devices['Pixel 7'],
     channel: process.env.PW_CHANNEL ?? 'chrome',
-    launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] },
+    launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] },
   },
   webServer: {
     command: 'npx vite build && npx vite preview --port 4173 --strictPort',

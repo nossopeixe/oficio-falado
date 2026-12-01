@@ -1,15 +1,21 @@
 // Fala do aplicativo (TTS). PROMPT_MESTRE, seção 6.1.
+// Duas vozes: a neural do servidor (opcional, mais humana, com cache) e a do próprio aparelho (sempre disponível).
 import { ler } from '../dados/armazenamento';
+import { apiUrl } from '../redacao/cliente';
 
 export interface PreferenciasVoz {
   vozURI?: string;
   velocidade: number;
   motorEscuta: 'auto' | 'webspeech' | 'whisper' | 'teclado';
+  /** Usar a voz neural do servidor quando ela estiver ligada (padrão: sim). */
+  vozServidor: boolean;
 }
 
-// 1,1× soa natural e ágil; quem quiser mais devagar ajusta no modo técnico.
-export const VELOCIDADE_PADRAO = 1.1;
-export const preferenciasVoz = (): PreferenciasVoz => ({ velocidade: VELOCIDADE_PADRAO, motorEscuta: 'auto', ...ler<Partial<PreferenciasVoz>>('voz', {}) });
+// 1,2× soa ágil sem atropelar; quem quiser mais devagar ajusta no modo técnico.
+export const VELOCIDADE_PADRAO = 1.2;
+export const preferenciasVoz = (): PreferenciasVoz => ({
+  velocidade: VELOCIDADE_PADRAO, motorEscuta: 'auto', vozServidor: true, ...ler<Partial<PreferenciasVoz>>('voz', {}),
+});
 
 // Vozes mais naturais primeiro: neurais da Microsoft (Edge/Windows), Google (Chrome/Android), Apple aprimoradas (iPhone).
 const PREFERIDAS = [
@@ -64,6 +70,8 @@ export function paraFala(texto: string): string {
     .replace(/(?<!\p{N})([1-6])ª/gu, (_, n: string) => ORDINAIS_F[Number(n)])
     .replace(/(?<!\p{N})1º/gu, 'primeiro')
     .replace(/\bCOOPACAF\b/g, 'Coopacáfi')
+    // Palavras longas em maiúsculas (siglas de cooperativa, nomes de empresa) lidas como palavra, não soletradas
+    .replace(/(?<!\p{L})(\p{Lu}{5,})(?!\p{L})/gu, (p: string) => p[0] + p.slice(1).toLocaleLowerCase('pt-BR'))
     .replace(/\bPEA\b/g, 'Pêa')
     .replace(/\bGT\b/g, 'gê tê')
     .replace(/\bLTDA\.?/g, 'limitada')
@@ -100,26 +108,107 @@ export function frases(texto: string): string[] {
 }
 
 let geracao = 0;
+let audioAtual: HTMLAudioElement | null = null;
 
 export function pararFala(): void {
   geracao++;
   sintese()?.cancel();
+  audioAtual?.pause();
+  audioAtual = null;
+}
+
+// ——— Voz neural do servidor (opcional) ———
+let neuralLigada: boolean | null = null; // descoberto uma vez em /saude
+let neuralPausadaAte = 0; // depois de uma falha, usa a voz do aparelho por 5 minutos
+const cacheAudio = new Map<string, Promise<Blob>>();
+
+export async function temVozNeural(): Promise<boolean> {
+  if (!preferenciasVoz().vozServidor || !apiUrl() || navigator.onLine === false || Date.now() < neuralPausadaAte) return false;
+  if (neuralLigada === null) {
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 4000);
+      const r = await fetch(`${apiUrl()}/saude`, { signal: ctrl.signal });
+      clearTimeout(t);
+      neuralLigada = r.ok && ((await r.json()) as { tts?: boolean }).tts === true;
+    } catch {
+      neuralLigada = false;
+    }
+  }
+  return neuralLigada;
+}
+
+/** Áudio de uma frase (com cache: as falas fixas do app só são baixadas uma vez por sessão). */
+function buscarAudio(texto: string): Promise<Blob> {
+  let p = cacheAudio.get(texto);
+  if (!p) {
+    p = fetch(`${apiUrl()}/falar`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, // evita a consulta CORS extra
+      body: JSON.stringify({ texto }),
+    }).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.blob(); });
+    p.catch(() => cacheAudio.delete(texto));
+    cacheAudio.set(texto, p);
+    if (cacheAudio.size > 80) cacheAudio.delete(cacheAudio.keys().next().value!);
+  }
+  return p;
+}
+
+function tocar(blob: Blob, velocidade: number): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(blob);
+    const a = new Audio(url);
+    audioAtual = a;
+    // A voz neural já fala em ritmo natural; a velocidade escolhida acelera na mesma proporção.
+    a.playbackRate = Math.min(1.6, Math.max(0.7, velocidade / 1.1));
+    (a as HTMLAudioElement & { preservesPitch?: boolean }).preservesPitch = true;
+    const fim = () => { URL.revokeObjectURL(url); if (audioAtual === a) audioAtual = null; resolve(); };
+    a.onended = fim;
+    a.onpause = fim; // pararFala()
+    a.onerror = () => { URL.revokeObjectURL(url); reject(new Error('áudio')); };
+    a.play().catch(reject);
+  });
 }
 
 /**
  * Fala o texto, frase a frase. Resolve quando termina ou é interrompido.
  * `aoFalarFrase(i)` avisa qual frase está sendo lida (para destacar na tela).
+ * Usa a voz neural do servidor quando ligada; se ela falhar, continua com a voz do aparelho.
  */
 export async function falar(texto: string, aoFalarFrase?: (i: number) => void): Promise<void> {
-  const s = sintese();
   pararFala();
   const minha = geracao;
-  if (!s || !texto.trim()) return;
-  await esperarVozes();
-  const voz = escolherVoz();
+  if (!texto.trim()) return;
   const { velocidade } = preferenciasVoz();
   const lista = frases(texto);
-  for (let i = 0; i < lista.length; i++) {
+  let inicio = 0;
+
+  if (await temVozNeural()) {
+    try {
+      const textos = lista.map(paraFala);
+      for (let i = 0; i < textos.length; i++) {
+        if (minha !== geracao) return;
+        inicio = i;
+        const audio = buscarAudio(textos[i]);
+        if (i + 1 < textos.length) void buscarAudio(textos[i + 1]).catch(() => undefined); // já pede a próxima
+        const blob = await audio;
+        if (minha !== geracao) return;
+        aoFalarFrase?.(i);
+        await tocar(blob, velocidade);
+      }
+      if (minha === geracao) aoFalarFrase?.(-1);
+      return;
+    } catch {
+      neuralPausadaAte = Date.now() + 5 * 60_000;
+      if (minha !== geracao) return;
+    }
+  }
+
+  const s = sintese();
+  if (!s) return;
+  await esperarVozes();
+  const voz = escolherVoz();
+  for (let i = inicio; i < lista.length; i++) {
     if (minha !== geracao) return;
     aoFalarFrase?.(i);
     await new Promise<void>((resolve) => {
@@ -136,11 +225,20 @@ export async function falar(texto: string, aoFalarFrase?: (i: number) => void): 
   if (minha === geracao) aoFalarFrase?.(-1);
 }
 
-/** Chamar dentro de um toque do usuário: libera o áudio no iOS/Android. */
+const SILENCIO = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+
+/** Chamar dentro de um toque do usuário: libera o áudio (voz do aparelho e voz neural) no iOS/Android. */
 export function desbloquearAudio(): void {
   const s = sintese();
-  if (!s) return;
-  const u = new SpeechSynthesisUtterance(' ');
-  u.volume = 0;
-  s.speak(u);
+  if (s) {
+    const u = new SpeechSynthesisUtterance(' ');
+    u.volume = 0;
+    s.speak(u);
+  }
+  try {
+    const a = new Audio(SILENCIO);
+    a.muted = true;
+    void a.play().catch(() => undefined);
+  } catch { /* sem áudio HTML */ }
+  void temVozNeural();
 }

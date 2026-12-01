@@ -126,3 +126,36 @@ describe('rotas', () => {
     expect(r.status).toBe(429);
   });
 });
+
+describe('voz neural (opcional)', () => {
+  const pedidoFala = (texto: string) =>
+    new Request('https://api.exemplo/falar', { method: 'POST', headers: { Origin: ORIGEM, 'Content-Type': 'application/json' }, body: JSON.stringify({ texto }) });
+  const mp3 = new Uint8Array(400).fill(7);
+
+  it('desligada por padrão: /saude avisa e /falar responde 404 (o app usa a voz do aparelho)', async () => {
+    const env = envCom([]);
+    expect(await (await api.fetch(new Request('https://api.exemplo/saude', { headers: { Origin: ORIGEM } }), env)).json()).toEqual({ ok: true, tts: false });
+    expect((await api.fetch(pedidoFala('Oi!'), env)).status).toBe(404);
+  });
+
+  it('com modelo configurado: devolve o áudio (base64, fluxo ou link)', async () => {
+    const b64 = btoa(String.fromCharCode(...mp3));
+    for (const resposta of [{ audio: b64 }, new Response(mp3).body, mp3.buffer]) {
+      const env = { ...envCom([resposta]), TTS_MODELO: 'xai/grok-tts', TTS_VOZ: 'ara' };
+      const r = await api.fetch(pedidoFala('Oi! Eu vou te ajudar a fazer o ofício.'), env);
+      expect(r.status).toBe(200);
+      expect(r.headers.get('Content-Type')).toBe('audio/mpeg');
+      expect(r.headers.get('Access-Control-Allow-Origin')).toBe(ORIGEM);
+      expect(new Uint8Array(await r.arrayBuffer())).toEqual(mp3);
+      const args = env.AI.run.mock.calls[0];
+      expect(args[0]).toBe('xai/grok-tts');
+      expect(args[1]).toMatchObject({ text: 'Oi! Eu vou te ajudar a fazer o ofício.', language: 'pt-BR', voice: 'ara' });
+    }
+  });
+
+  it('recusa texto vazio ou grande demais', async () => {
+    const env = { ...envCom([]), TTS_MODELO: 'xai/grok-tts' };
+    expect((await api.fetch(pedidoFala(''), env)).status).toBe(400);
+    expect((await api.fetch(pedidoFala('x'.repeat(401)), env)).status).toBe(413);
+  });
+});

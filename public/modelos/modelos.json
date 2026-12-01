@@ -51,12 +51,10 @@
       "icone": "calculadora",
       "titulo": "Contabilidade – Assembleias",
       "falaCartao": "Ofício para a contabilidade, pedindo que venham às assembleias da cooperativa.",
-      "pedidoResumo": "Diante do exposto, solicita-se a apreciação da presente proposta e a viabilização da participação presencial de representante da empresa nas Assembleias Gerais Ordinárias {entidade_prep} {entidade_sigla}, ao longo da {fase} do PEA Pescarte.",
+      "pedidoResumo": "Diante do exposto, solicita-se a apreciação da presente proposta e a viabilização da participação presencial de representante da empresa nas Assembleias Gerais Ordinárias {entidade_prep} {entidade_curta}, ao longo da {fase} do PEA Pescarte.",
       "fixos": {
-        "destinatario_empresa": "PERES & FERNANDES SOLUÇÕES EMPRESARIAIS LTDA.",
         "destinatario": "{destinatario_empresa}",
-        "ac": "Gizelle Maria Peres Siqueira Fernandes",
-        "assunto": "Solicitação de participação presencial nas Assembleias Gerais Ordinárias da {entidade_sigla} – {fase} do PEA Pescarte.",
+        "assunto": "Solicitação de participação presencial nas Assembleias Gerais Ordinárias {entidade_prep} {entidade_curta} – {fase} do PEA Pescarte.",
         "vocativo": "Prezados(as),"
       },
       "perguntas": [
@@ -68,7 +66,7 @@
             "ac"
           ],
           "texto": "{destinatario_empresa}\nA/C: {ac}",
-          "fala": "O ofício vai para a empresa {destinatario_empresa}, aos cuidados de {ac}. Está certo?",
+          "fala": "O ofício vai para a contabilidade {destinatario_empresa}, aos cuidados de {ac}. Está certo?",
           "seNao": [
             {
               "id": "empresa",

@@ -71,21 +71,28 @@ export default function Tecnico() {
   );
 }
 
+const VAZIA: Entidade = { id: '', municipios: [], nome: '', sigla: '', tipo: 'Cooperativa', artigo: 'A', prep: 'da', cnpj: '', endereco: '' };
+
 function SecaoEntidade() {
   const { ents, entidade, salvarEntidades } = useApp();
-  const [e, setE] = useState<Entidade>(entidade);
+  const [e, setE] = useState<Entidade>(entidade ?? ents.entidades[0] ?? VAZIA);
   const [fase, setFase] = useState(ents.faseAtual);
   const [msg, setMsg] = useState('');
   const campo = (k: keyof Entidade, rotulo: string, extra?: Partial<React.InputHTMLAttributes<HTMLInputElement>>) => (
     <label>{rotulo}<input value={String(e[k] ?? '')} onChange={(x) => setE({ ...e, [k]: x.target.value })} {...extra} /></label>
   );
+  const nomeMun = (id: string) => ents.municipios.find((m) => m.id === id)?.nome ?? id;
 
   const salvar = () => {
-    if (!cnpjValido(e.cnpj)) return setMsg('CNPJ inválido: confira os números.');
-    if (!e.nome.trim() || !e.sigla.trim()) return setMsg('Preencha nome e sigla.');
-    const novo: CatalogoEntidades = { ...ents, faseAtual: fase, entidadePadrao: e.id, entidades: [...ents.entidades.filter((x) => x.id !== e.id), e] };
+    if (e.cnpj && !cnpjValido(e.cnpj)) return setMsg('CNPJ inválido: confira os números (ou deixe em branco).');
+    if (!e.nome.trim() && !e.sigla.trim()) return setMsg('Preencha o nome ou a sigla.');
+    if (!e.municipios?.length) return setMsg('Marque pelo menos um município.');
+    const id = e.id || `local-${(e.sigla || e.nome).toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').slice(0, 40)}`;
+    const salva = { ...e, id };
+    const novo: CatalogoEntidades = { ...ents, faseAtual: fase, entidades: [...ents.entidades.filter((x) => x.id !== id), salva] };
     salvarEntidades(novo);
-    setMsg('Salvo neste celular.');
+    setE(salva);
+    setMsg('Salvo neste celular. Para valer em todos os celulares, exporte o JSON e troque o public/modelos/entidades.json do site.');
   };
 
   const exportar = () => {
@@ -100,9 +107,9 @@ function SecaoEntidade() {
     try {
       const c = JSON.parse(await arq.text()) as CatalogoEntidades;
       if (!Array.isArray(c.entidades) || !c.entidades.length) throw new Error();
-      salvarEntidades(c);
-      setE(c.entidades.find((x) => x.id === c.entidadePadrao) ?? c.entidades[0]);
-      setFase(c.faseAtual);
+      salvarEntidades({ ...ents, ...c, municipios: c.municipios?.length ? c.municipios : ents.municipios });
+      setE(c.entidades[0]);
+      if (c.faseAtual) setFase(c.faseAtual);
       setMsg('Importado.');
     } catch {
       setMsg('Arquivo inválido.');
@@ -111,29 +118,48 @@ function SecaoEntidade() {
 
   return (
     <section className="secao-tecnico">
-      <h2>Cooperativa / entidade</h2>
-      {ents.entidades.length > 1 && (
-        <label>Entidade ativa
-          <select value={e.id} onChange={(x) => setE(ents.entidades.find((y) => y.id === x.target.value)!)}>
-            {ents.entidades.map((x) => <option key={x.id} value={x.id}>{x.sigla}</option>)}
-          </select>
-        </label>
-      )}
+      <h2>Cooperativas</h2>
+      <label>Editar
+        <select value={e.id} onChange={(x) => setE(x.target.value ? ents.entidades.find((y) => y.id === x.target.value)! : VAZIA)}>
+          {ents.municipios.map((m) => (
+            <optgroup key={m.id} label={m.nome}>
+              {ents.entidades.filter((x) => x.municipios?.includes(m.id)).map((x) => (
+                <option key={x.id} value={x.id}>{x.sigla || x.nome}{x.local ? ' (criada no celular)' : ''}</option>
+              ))}
+            </optgroup>
+          ))}
+          <option value="">+ Nova cooperativa</option>
+        </select>
+      </label>
       {campo('nome', 'Nome completo')}
       {campo('sigla', 'Sigla')}
       {campo('tipo', 'Tipo (Cooperativa, Colônia, Associação…)')}
       <div className="linha-campos">
         <label>Artigo<select value={e.artigo} onChange={(x) => setE({ ...e, artigo: x.target.value, prep: x.target.value === 'O' ? 'do' : 'da' })}><option>A</option><option>O</option></select></label>
-        <label>CNPJ<input value={e.cnpj} inputMode="numeric" onChange={(x) => setE({ ...e, cnpj: mascararCnpj(x.target.value) })} aria-invalid={!cnpjValido(e.cnpj)} /></label>
+        <label>CNPJ (opcional)<input value={e.cnpj} inputMode="numeric" onChange={(x) => setE({ ...e, cnpj: mascararCnpj(x.target.value) })} aria-invalid={Boolean(e.cnpj) && !cnpjValido(e.cnpj)} /></label>
       </div>
-      {campo('endereco', 'Endereço completo (linha do cabeçalho)')}
-      <div className="linha-campos">
-        {campo('municipio', 'Município')}
-        {campo('uf', 'UF', { maxLength: 2 })}
-      </div>
-      {campo('cidadeDaAssinatura', 'Cidade na linha da data')}
+      {campo('endereco', 'Endereço completo (opcional, linha do cabeçalho)')}
+      <fieldset>
+        <legend>Municípios de atuação</legend>
+        <div className="linha-campos">
+          {ents.municipios.map((m) => (
+            <label key={m.id} className="caixa">
+              <input type="checkbox" checked={Boolean(e.municipios?.includes(m.id))} onChange={(x) => setE({
+                ...e,
+                municipios: x.target.checked ? [...(e.municipios ?? []), m.id] : (e.municipios ?? []).filter((id) => id !== m.id),
+              })} /> {m.nome}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Contabilidade (sugerida no ofício à contabilidade)</legend>
+        <label>Empresa<input value={e.contabilidade?.empresa ?? ''} onChange={(x) => setE({ ...e, contabilidade: { ...e.contabilidade, empresa: x.target.value } })} /></label>
+        <label>Aos cuidados de<input value={e.contabilidade?.ac ?? ''} onChange={(x) => setE({ ...e, contabilidade: { empresa: e.contabilidade?.empresa ?? '', ac: x.target.value } })} /></label>
+      </fieldset>
+      {campo('cidadeDaAssinatura', 'Cidade na linha da data (se diferente do município)')}
       <label>Fase do PEA Pescarte<input value={fase} onChange={(x) => setFase(x.target.value)} /></label>
-      <p className="nota">O número do ofício sai como XX (preenchido à mão) e o app pergunta quem assina a cada ofício.</p>
+      <p className="nota">Atua em: {(e.municipios ?? []).map(nomeMun).join(', ') || '—'}. O número do ofício sai como XX e o app pergunta quem assina a cada ofício.</p>
 
       <div className="linha-acoes">
         <button type="button" className="botao botao-grande tom-sim" onClick={salvar}><span className="botao-titulo">Salvar</span></button>
@@ -165,9 +191,10 @@ function SecaoVoz() {
         </select>
       </label>
       <label>Velocidade ({pref.velocidade.toFixed(2)})
-        <input type="range" min={0.6} max={1.5} step={0.05} value={pref.velocidade} onChange={(x) => mudar({ velocidade: Number(x.target.value) })} />
+        <input type="range" min={0.7} max={1.6} step={0.05} value={pref.velocidade} onChange={(x) => mudar({ velocidade: Number(x.target.value) })} />
       </label>
-      <button type="button" className="botao botao-link" onClick={() => void falar('Olá! Este é o teste da voz do Ofício Falado.')}>Testar a voz</button>
+      <label className="caixa"><input type="checkbox" checked={pref.vozServidor} onChange={(x) => mudar({ vozServidor: x.target.checked })} /> Usar a voz natural do servidor, quando estiver ligada</label>
+      <button type="button" className="botao botao-link" onClick={() => void falar('Oi! Eu sou a voz do Ofício Falado. Vou te ajudar a fazer o ofício da cooperativa.')}>Testar a voz</button>
       <label>Microfone (reconhecimento de fala)
         <select value={pref.motorEscuta} onChange={(x) => mudar({ motorEscuta: x.target.value as PreferenciasVoz['motorEscuta'] })}>
           <option value="auto">Automático</option>

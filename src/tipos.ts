@@ -1,6 +1,6 @@
 // Tipos de modelos.json e entidades.json (ver PROMPT_MESTRE.md, seções 3 e 7).
 
-export type NomeNormalizador = 'numero' | 'data' | 'nomeProprio' | 'razaoSocial' | 'orgao' | 'cargo';
+export type NomeNormalizador = 'numero' | 'data' | 'nomeProprio' | 'razaoSocial' | 'orgao' | 'cargo' | 'sigla';
 export type ModoIA = 'complemento' | 'oficioCompleto';
 
 interface PerguntaBase {
@@ -62,8 +62,19 @@ export interface Signatario {
   padrao?: boolean;
 }
 
+/** Município do PEA Pescarte. `falado`: outras formas de dizer (ex.: "búzios", "campos"). */
+export interface Municipio {
+  id: string;
+  nome: string;
+  uf: string;
+  falado?: string[];
+}
+
+/** Cooperativa, colônia ou associação. Campos vazios: o app pergunta (nome) ou omite a linha (CNPJ, endereço). */
 export interface Entidade {
   id: string;
+  /** Municípios onde atua (ids de `municipios`). */
+  municipios?: string[];
   nome: string;
   sigla: string;
   tipo: string;
@@ -71,10 +82,15 @@ export interface Entidade {
   prep: string;
   cnpj: string;
   endereco: string;
-  municipio: string;
-  uf: string;
-  cidadeDaAssinatura: string;
-  /** Não usados desde que o número sai como XX e o assinante é perguntado a cada ofício. */
+  /** Contabilidade da cooperativa (sugerida no ofício à contabilidade). */
+  contabilidade?: { empresa: string; ac?: string };
+  /** Cidade da linha da data, se diferente do município escolhido. */
+  cidadeDaAssinatura?: string;
+  /** Criada neste celular (pela fala ou no modo técnico). */
+  local?: boolean;
+  /** Formato antigo (versão 1): um município só. */
+  municipio?: string;
+  uf?: string;
   ultimoNumeroOficio?: { ano: number; numero: number };
   signatarios?: Signatario[];
 }
@@ -83,6 +99,7 @@ export interface CatalogoEntidades {
   versao: number;
   faseAtual: string;
   entidadePadrao: string;
+  municipios: Municipio[];
   entidades: Entidade[];
 }
 

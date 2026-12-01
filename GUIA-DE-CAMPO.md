@@ -4,17 +4,18 @@
 
 ## Antes da primeira vez (com o técnico)
 1. Abrir o site no celular e tocar em **⋮ → Adicionar à tela inicial**. Vira um ícone de barco.
-2. Segurar o **logo** no topo por 2 segundos → **modo técnico** → conferir nome, CNPJ e endereço da cooperativa.
+2. Segurar o **logo** no topo por 2 segundos → **modo técnico** → conferir nome, CNPJ e endereço da sua cooperativa (se faltar, completar ali).
 3. Testar a voz e o microfone na mesma tela.
 
-## Fazer um ofício (5 passos)
+## Fazer um ofício (6 passos)
 | Passo | Na tela | O que fazer |
 |---|---|---|
 | 1 | Barco grande | Tocar em **Toque para começar** |
-| 2 | Três desenhos | Tocar no desenho do ofício e depois em **Sim, é esse** |
-| 3 | Perguntas | Ouvir. Se estiver certo, tocar no **verde** ou dizer **"sim"**. Para mudar, tocar no **branco**. O app pergunta **quem vai assinar** (pode pular) |
-| 4 | Página do ofício | Tocar em **Ouvir o resumo**. Se estiver tudo certo, tocar no **verde** |
-| 5 | Pronto | **Guardar em PDF** (para imprimir) ou **Mandar pelo WhatsApp** |
+| 2 | Municípios e cooperativas | Tocar no **município** e depois na **cooperativa** (ou falar). Se não estiver na lista: **Outra cooperativa** e falar o nome |
+| 3 | Três desenhos | Tocar no desenho do ofício e depois em **Sim, é esse** |
+| 4 | Perguntas | Ouvir. Se estiver certo, tocar no **verde** ou dizer **"sim"**. Para mudar, tocar no **branco**. O app pergunta **quem vai assinar** (pode pular) |
+| 5 | Página do ofício | Tocar em **Ouvir o resumo**. Se estiver tudo certo, tocar no **verde** |
+| 6 | Pronto | **Guardar em PDF** (para imprimir) ou **Mandar pelo WhatsApp** |
 
 ## Dicas para falar
 - Falar perto do celular, longe do motor e do vento.

@@ -79,6 +79,29 @@ a { color: var(--mar); }
 .tom-atencao { background: var(--atencao); color: var(--espuma); }
 
 .pilha-botoes { display: flex; flex-direction: column; gap: 14px; }
+
+/* Município e cooperativa */
+.grade-municipios { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.botao-municipio {
+  font: inherit; font-weight: 700; font-size: 1.05rem; line-height: 1.2; cursor: pointer; text-align: center;
+  min-height: 76px; padding: 10px 8px; border-radius: var(--raio); border: 3px solid transparent;
+  background: var(--espuma); color: var(--mar-profundo); box-shadow: var(--sombra);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.botao-municipio:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(11, 61, 92, 0.25); }
+.botao-municipio.atual { border-color: var(--turquesa-escuro); background: #E6F4F4; }
+.botao-municipio small { font-weight: 400; font-size: 0.8rem; color: var(--turquesa-escuro); }
+.cartao-cooperativa {
+  font: inherit; cursor: pointer; text-align: left; width: 100%; min-height: 84px; padding: 14px 20px;
+  border: 0; border-radius: var(--raio); background: var(--mar-profundo); color: var(--espuma); box-shadow: var(--sombra);
+  display: flex; flex-direction: column; justify-content: center; gap: 2px;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.cartao-cooperativa strong { font-size: 1.2rem; }
+.cartao-cooperativa span { font-size: 0.9rem; opacity: 0.95; }
+.cartao-cooperativa span:empty { display: none; }
+.cartao-cooperativa:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(11, 61, 92, 0.25); }
 .par-botoes { display: grid; grid-template-columns: 1fr; gap: 14px; }
 @media (min-width: 480px) { .par-botoes { grid-template-columns: 1fr 1fr; } .par-botoes .botao-grande { flex-direction: column; justify-content: center; text-align: center; } }
 .fixa-embaixo { position: sticky; bottom: 0; padding: 12px 0 calc(8px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--areia) 30%); }

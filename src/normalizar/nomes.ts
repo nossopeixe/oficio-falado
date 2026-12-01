@@ -69,3 +69,17 @@ export function cargo(fala: string): string {
   }
   return titulo(t);
 }
+
+/** Sigla falada ou soletrada: "coop mab", "c o o p m a b", "coopmab." → "COOPMAB". */
+export function sigla(fala: string): string {
+  return semAcento(limparChaves(fala)).toUpperCase().replace(/[^A-Z0-9]/g, '');
+}
+
+/** Tipo, artigo e preposição a partir do nome: "Colônia de Pescadores Z-4" → Colônia, A, da. */
+export function tipoDaEntidade(nome: string): { tipo: string; artigo: string; prep: string } {
+  const primeira = semAcento(nome.trim().split(/\s+/)[0] ?? '').toLowerCase();
+  const masculinos: Record<string, string> = { sindicato: 'Sindicato', instituto: 'Instituto', grupo: 'Grupo', nucleo: 'Núcleo', coletivo: 'Coletivo', movimento: 'Movimento' };
+  if (masculinos[primeira]) return { tipo: masculinos[primeira], artigo: 'O', prep: 'do' };
+  const femininos: Record<string, string> = { cooperativa: 'Cooperativa', colonia: 'Colônia', associacao: 'Associação', federacao: 'Federação', comunidade: 'Comunidade' };
+  return { tipo: femininos[primeira] ?? 'Cooperativa', artigo: 'A', prep: 'da' };
+}

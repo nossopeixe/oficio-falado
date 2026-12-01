@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { useApp } from '../app/contexto';
 import { semAcento } from '../normalizar/texto';
 import type { Modelo } from '../tipos';
@@ -21,11 +21,13 @@ export function modeloPelaFala(fala: string, modelos: Modelo[]): Modelo | null {
 }
 
 export default function EscolherOficio() {
-  const { cat, comecar } = useApp();
+  const { cat, comecar, entidade, municipio } = useApp();
   const nav = useNavigate();
   const [escolhido, setEscolhido] = useState<Modelo | null>(null);
   const escuta = useEscuta();
   useFalaAoAbrir(escolhido ? null : FALA);
+  if (!entidade) return <Navigate to="/municipio" replace />;
+  const quem = `${entidade.sigla || entidade.nome}${municipio ? ` · ${municipio.nome}` : ''}`;
 
   const selecionar = (m: Modelo) => {
     setEscolhido(m);
@@ -54,7 +56,8 @@ export default function EscolherOficio() {
 
   return (
     <main className="tela">
-      <Topo voltarPara="/" />
+      <Topo voltarPara="/cooperativa" />
+      <p className="rotulo-pequeno">{quem}</p>
       <h1 className="pergunta-titulo">Qual ofício?</h1>
       <BotaoOuvir texto={FALA} />
       <div className="grade-cartoes">

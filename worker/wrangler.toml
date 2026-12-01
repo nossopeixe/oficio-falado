@@ -10,6 +10,17 @@ binding = "AI"
 # Endereços que podem chamar a API (separe por vírgula). Site publicado em nossopeixe.github.io.
 ALLOWED_ORIGIN = "https://nossopeixe.github.io,http://localhost:5173,http://localhost:4173"
 
+# Voz neural opcional (voz mais humana que a do celular). Deixe vazio para usar a voz do aparelho.
+# Modelos de voz com português do Brasil no catálogo de IA da Cloudflare, por exemplo:
+#   TTS_MODELO = "xai/grok-tts"      (voz em TTS_VOZ: eve, ara, rex, sal ou leo)
+#   TTS_MODELO = "inworld/tts-2"     (TTS_VOZ = id da voz)
+# São modelos de terceiros cobrados por uso: confira o preço no painel da Cloudflare antes de ligar.
+# Cada frase é gerada uma vez e fica em cache, então as falas fixas do app só custam na primeira vez.
+# Para ligar: tire o # das duas linhas abaixo e publique de novo (ou use o painel: Workers → Settings → Variables).
+# TTS_MODELO = "xai/grok-tts"
+# TTS_VOZ = "ara"
+
+
 # Limites por IP e por minuto (o Workers só aceita janelas de 10 ou 60 segundos).
 [[ratelimits]]
 name = "LIMITE_TRANSCRICAO"
@@ -23,6 +34,13 @@ name = "LIMITE_REDACAO"
 namespace_id = "4102"
   [ratelimits.simple]
   limit = 6
+  period = 60
+
+[[ratelimits]]
+name = "LIMITE_FALA"
+namespace_id = "4103"
+  [ratelimits.simple]
+  limit = 60
   period = 60
 
 # Fallback opcional (não é obrigatório): npx wrangler secret put GROQ_API_KEY

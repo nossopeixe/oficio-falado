@@ -15,6 +15,16 @@ function textoDocx(buf: Buffer): string {
   return [...xml.matchAll(/<w:t[^>]*>([^<]*)<\/w:t>/g)].map((m) => m[1]).join(' ').replace(/&amp;/g, '&');
 }
 
+/** Começa e escolhe município e cooperativa tocando (padrão: Cabo Frio / COOPACAF). */
+async function comecarCom(page: Page, municipio = 'Cabo Frio', cooperativa = 'COOPACAF') {
+  await page.getByRole('button', { name: /Toque para começar/ }).click();
+  await expect(page.getByRole('heading', { name: 'De qual município?' })).toBeVisible();
+  await page.getByRole('button', { name: new RegExp(`^${municipio}`) }).click();
+  await expect(page.getByRole('heading', { name: 'Qual é a cooperativa?' })).toBeVisible();
+  await page.getByRole('button', { name: new RegExp(`^${cooperativa}`) }).click();
+  await expect(page.getByRole('heading', { name: 'Qual ofício?' })).toBeVisible();
+}
+
 async function sim(page: Page) {
   await page.getByRole('button', { name: /^Sim/ }).click();
 }
@@ -24,8 +34,8 @@ const HOJE = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, 
 const mic = (page: Page) => page.getByRole('button', { name: /Tocar para falar|Toque para falar/ });
 
 /** Data, quem assina (nome e cargo, opcionais) e revisão. */
-async function terminarComuns(page: Page, assinante: { nome?: string; cargo?: string } = {}) {
-  await expect(page.locator('.valor-destaque')).toContainText('Cabo Frio,');
+async function terminarComuns(page: Page, assinante: { nome?: string; cargo?: string; cidade?: string } = {}) {
+  await expect(page.locator('.valor-destaque')).toContainText(`${assinante.cidade ?? 'Cabo Frio'},`);
   await sim(page); // data
   for (const [titulo, valor] of [['Quem vai assinar?', assinante.nome], ['Qual o cargo?', assinante.cargo]] as const) {
     await expect(page.getByRole('heading', { name: titulo })).toBeVisible();
@@ -43,7 +53,7 @@ async function terminarComuns(page: Page, assinante: { nome?: string; cargo?: st
 }
 
 test('Petrobras: número XX, sem nome pré-cadastrado, Word e PDF, e fica em Ofícios guardados', async ({ page }) => {
-  await page.getByRole('button', { name: /Toque para começar/ }).click();
+  await comecarCom(page);
   await page.getByRole('button', { name: /Petrobras/ }).click();
   await page.getByRole('button', { name: /Sim, é esse/ }).click();
 
@@ -101,7 +111,7 @@ test('Petrobras: número XX, sem nome pré-cadastrado, Word e PDF, e fica em Of�
 });
 
 test('Outro pedido falado, sem IA: "terminei", silêncio e "finalizei" encerram a fala', async ({ page }) => {
-  await page.getByRole('button', { name: /Toque para começar/ }).click();
+  await comecarCom(page);
   await dizer(page, 'outro pedido');
   await page.getByRole('button', { name: /diga qual ofício/ }).click();
   await page.getByRole('button', { name: /Sim, é esse/ }).click();
@@ -140,7 +150,7 @@ test('Outro pedido falado, sem IA: "terminei", silêncio e "finalizei" encerram 
 });
 
 test('Contabilidade: botão Terminei e "terminei" ainda parcial encerram a fala', async ({ page }) => {
-  await page.getByRole('button', { name: /Toque para começar/ }).click();
+  await comecarCom(page);
   await page.getByRole('button', { name: /Contabilidade/ }).click();
   await page.getByRole('button', { name: /Sim, é esse/ }).click();
 
@@ -172,7 +182,7 @@ test('Contabilidade: botão Terminei e "terminei" ainda parcial encerram a fala'
 
 test('Navegador que não avisa o fim: o botão Terminei encerra mesmo assim', async ({ page }) => {
   await page.evaluate(() => { (window as unknown as { __semOnend: boolean }).__semOnend = true; });
-  await page.getByRole('button', { name: /Toque para começar/ }).click();
+  await comecarCom(page);
   await page.getByRole('button', { name: /Contabilidade/ }).click();
   await page.getByRole('button', { name: /Sim, é esse/ }).click();
   await page.getByRole('button', { name: /Não, quero mudar/ }).click();
@@ -205,7 +215,7 @@ test('Com IA (Worker simulado): Whisper transcreve e o complemento da IA entra n
   });
   await page.reload();
 
-  await page.getByRole('button', { name: /Toque para começar/ }).click();
+  await comecarCom(page);
   await page.getByRole('button', { name: /Contabilidade/ }).click();
   await page.getByRole('button', { name: /Sim, é esse/ }).click();
   await sim(page); // destinatário certo
@@ -227,4 +237,91 @@ test('Com IA (Worker simulado): Whisper transcreve e o complemento da IA entra n
   const texto = textoDocx(await ler(word));
   expect(texto).toContain('Tesoureira da Cooperativa');
   expect(texto).toMatch(/desconfiança e reforça a necessidade de esclarecimentos presenciais\.\s+Diante do exposto/);
+});
+
+test('Município sem cooperativa no painel (São João da Barra): a pessoa fala o nome e a sigla, e o ofício sai com eles', async ({ page }) => {
+  await page.getByRole('button', { name: /Toque para começar/ }).click();
+  // Município pela voz
+  await dizer(page, 'é de são joão da barra');
+  await page.getByRole('button', { name: /fale o município/ }).click();
+  await expect(page.locator('.rotulo-pequeno')).toHaveText('São João da Barra');
+  await dizer(page, 'cooperativa dos pescadores artesanais de atafona, terminei');
+  await mic(page).click();
+  await expect(page.locator('.valor-destaque')).toHaveText('Cooperativa dos Pescadores Artesanais de Atafona');
+  await sim(page);
+  await dizer(page, 'c o o p a m, terminei');
+  await mic(page).click();
+  await expect(page.locator('.valor-destaque')).toHaveText('COOPAM');
+  await sim(page);
+  await expect(page.locator('.rotulo-pequeno')).toHaveText('COOPAM · São João da Barra');
+
+  await page.getByRole('button', { name: /Petrobras/ }).click();
+  await page.getByRole('button', { name: /Sim, é esse/ }).click();
+  await page.getByRole('button', { name: /^3/ }).click();
+  await page.getByRole('button', { name: /Pular/ }).click();
+  await terminarComuns(page, { cargo: 'presidente', cidade: 'São João da Barra' });
+  await page.getByRole('button', { name: /Está tudo certo/ }).click();
+  const [word] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /Guardar em Word/ }).click()]);
+  expect(word.suggestedFilename()).toBe(`Oficio_COOPAM_Petrobras_${HOJE}.docx`);
+  const texto = textoDocx(await ler(word));
+  expect(texto).toContain('COOPERATIVA DOS PESCADORES ARTESANAIS DE ATAFONA (COOPAM)');
+  expect(texto).not.toContain('CNPJ');
+  expect(texto).toMatch(/A\s+Cooperativa dos Pescadores Artesanais de Atafona – COOPAM\s*, por meio/);
+  expect(texto).toContain('no município de São João da Barra/RJ');
+  expect(texto).toContain('Presidente da Cooperativa dos Pescadores Artesanais de Atafona (COOPAM)');
+  expect(texto).toContain('São João da Barra,');
+
+  // Na próxima vez, a cooperativa já aparece na lista de São João da Barra
+  await page.goto('./#/municipio');
+  await page.getByRole('button', { name: /^São João da Barra/ }).click();
+  await expect(page.getByRole('button', { name: /^COOPAM/ })).toBeVisible();
+});
+
+test('Cooperativa só com sigla (COOPMAB, Búzios): pergunta o nome completo, e dá para pular', async ({ page }) => {
+  await page.getByRole('button', { name: /Toque para começar/ }).click();
+  await page.getByRole('button', { name: /^Armação dos Búzios/ }).click();
+  await page.getByRole('button', { name: /^COOPMAB/ }).click();
+  await expect(page.getByRole('heading', { name: /Nome completo da COOPMAB/ })).toBeVisible();
+  await page.getByRole('button', { name: /Pular \(fica em branco\)/ }).click();
+  await expect(page.getByRole('heading', { name: 'Qual ofício?' })).toBeVisible();
+  await page.getByRole('button', { name: /Contabilidade/ }).click();
+  await page.getByRole('button', { name: /Sim, é esse/ }).click();
+  // Sem contabilidade cadastrada: pergunta direto a empresa (nada de Peres & Fernandes)
+  await expect(page.getByRole('heading', { name: 'Nome da empresa' })).toBeVisible();
+  await dizer(page, 'contabilidade búzios limitada, terminei');
+  await mic(page).click();
+  await sim(page);
+  await page.getByRole('button', { name: /Pular/ }).first().click(); // pessoa
+  await page.getByRole('button', { name: /Pular/ }).first().click(); // complemento
+  await terminarComuns(page, { cidade: 'Armação dos Búzios' });
+  await page.getByRole('button', { name: /Está tudo certo/ }).click();
+  const [word] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /Guardar em Word/ }).click()]);
+  const texto = textoDocx(await ler(word));
+  expect(texto).not.toMatch(/PERES|Gizelle|COOPACAF|CNPJ/);
+  expect(texto).toContain('Assembleias Gerais Ordinárias da COOPMAB');
+  expect(texto).toContain('Armação dos Búzios,');
+});
+
+test('Voz neural do servidor: quando ligada, o app toca o áudio do servidor em vez da voz do celular', async ({ page }) => {
+  const pedidas: string[] = [];
+  // WAV válido e mudo (44 bytes): toca e termina na hora
+  const wav = Buffer.from('UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=', 'base64');
+  await page.addInitScript(() => localStorage.setItem('oficio-falado:api', '"https://api.teste"'));
+  await page.route('https://api.teste/**', async (route) => {
+    const req = route.request();
+    const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type' };
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    if (req.url().endsWith('/saude')) return route.fulfill({ status: 200, headers: { ...cors, 'Content-Type': 'application/json' }, body: '{"ok":true,"tts":true}' });
+    if (req.url().endsWith('/falar')) {
+      pedidas.push(JSON.parse(req.postData() ?? '{}').texto);
+      return route.fulfill({ status: 200, headers: { ...cors, 'Content-Type': 'audio/wav' }, body: wav });
+    }
+    return route.fulfill({ status: 404, headers: cors });
+  });
+  await page.reload();
+  await page.evaluate(() => localStorage.setItem('oficio-falado:apresentou', 'true'));
+  await page.getByRole('button', { name: /Toque para começar/ }).click();
+  await expect(page.getByRole('heading', { name: 'De qual município?' })).toBeVisible();
+  await expect.poll(() => pedidas.join(' | ')).toContain('De qual município é a cooperativa?');
+  expect(await falado(page)).not.toContain('De qual município'); // não usou a voz do celular
 });

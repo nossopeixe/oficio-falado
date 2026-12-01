@@ -77,12 +77,12 @@ export default function Abertura() {
               void comecar(terminou(rascunho) || !caminhoAtual(rascunho) ? '/revisao' : '/pergunta');
             }}
           >Continuar o ofício</BotaoGrande>
-          <BotaoGrande tom="claro" icone={<Mais tamanho={40} />} onClick={() => { descartarRascunho(); void comecar('/escolher'); }}>
+          <BotaoGrande tom="claro" icone={<Mais tamanho={40} />} onClick={() => { descartarRascunho(); void comecar('/municipio'); }}>
             Começar outro
           </BotaoGrande>
         </div>
       ) : (
-        <BotaoGrande icone={<Microfone tamanho={48} />} sub="O aplicativo vai falar com você" onClick={() => void comecar('/escolher')}>
+        <BotaoGrande icone={<Microfone tamanho={48} />} sub="O aplicativo vai falar com você" onClick={() => void comecar('/municipio')}>
           Toque para começar
         </BotaoGrande>
       )}

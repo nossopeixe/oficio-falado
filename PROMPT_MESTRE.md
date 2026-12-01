@@ -17,7 +17,7 @@ Trabalhe em marcos (seção 17). Ao fim de cada marco: testes passando, `npm run
 ## 1. Contexto
 
 - **Público:** pescadores e pescadoras artesanais das comunidades atendidas pelo PEA Pescarte (Bacia de Campos e Região dos Lagos – RJ: Arraial do Cabo, Armação dos Búzios, Cabo Frio, Campos dos Goytacazes, Carapebus, Macaé, Quissamã, Rio das Ostras, São Francisco de Itabapoana e São João da Barra). Muitos leem pouco ou nada, usam celular Android simples, às vezes com pouca internet e muito barulho (vento, motor, mercado de peixe).
-- **Quem emite os ofícios:** cooperativas, colônias e associações de pesca. O primeiro caso real é a **COOPACAF** (Cabo Frio), com dois ofícios já redigidos (Petrobras e contabilidade) que viraram modelos neste kit.
+- **Quem emite os ofícios:** cooperativas, colônias e associações de pesca. O primeiro caso real é a **COOPACAF** (Cabo Frio), com dois ofícios já redigidos (Petrobras e contabilidade) que viraram modelos neste kit. O app atende **todas** as cooperativas dos 10 municípios do PEA Pescarte: a pessoa escolhe o **município** e a **cooperativa** (lista vinda do Painel PGTRs, ou "Outra cooperativa" falada na hora), e **quem assina** é falado a cada ofício.
 - **Inspiração:** a ideia do site *Voz do Mar* (a pessoa fala → o sistema escreve no formato exigido → a pessoa baixa e envia). **Não copie nome, marca, textos ou visual de terceiros.** O nome deste app é **Ofício Falado** (configurável).
 - **Problema que o app resolve:** hoje a diretoria depende de um técnico para escrever cada ofício. O app deixa o próprio pescador montar o ofício pela voz, ouvir o que foi escrito e baixar o arquivo pronto para assinar.
 
@@ -47,7 +47,7 @@ public/modelos/
   oficio_contadora_ago.docx      ← modelo docxtemplater (contabilidade – Assembleias Gerais)
   oficio_livre.docx              ← modelo genérico (Outro pedido)
   modelos.json                   ← perguntas, falas e valores fixos de cada modelo
-  entidades.json                 ← dados da COOPACAF (cabeçalho, CNPJ, quem assina, numeração)
+  entidades.json                 ← 10 municípios do PEA Pescarte + 12 cooperativas do Painel PGTRs (nome, sigla, CNPJ, endereço, municípios)
 public/fonts/
   LiberationSans-*.ttf           ← métrica idêntica à Arial (para o PDF) + LICENSE-OFL.txt
 referencia/
@@ -166,12 +166,13 @@ Sequência = `modelo.perguntas` + `perguntasComuns`. Cada tipo (seção 7):
 ## 6. Voz
 
 ### 6.1 Falar (TTS) — `voz/falar.ts`
-- `speechSynthesis`, `lang = 'pt-BR'`, **taxa 1,1** (ágil e natural; ajustável no modo técnico), voz mais natural disponível: neurais da Microsoft ("Francisca/Thalita Online (Natural)"), "Google português do Brasil", Apple aprimoradas ("Luciana (Aprimorada)"); esperar `voiceschanged`.
+- Voz natural do servidor (opcional): `POST /falar` no Worker (`TTS_MODELO`, ex. `xai/grok-tts`; cache por texto). O app consulta `/saude` (`tts: true`), toca o áudio frase a frase (pré-carrega a próxima) e, se falhar, cai para a voz do aparelho por 5 minutos.
+- `speechSynthesis`, `lang = 'pt-BR'`, **taxa 1,2** (ágil e natural; ajustável no modo técnico, 0,7–1,6), voz mais natural disponível: neurais da Microsoft ("Francisca/Thalita Online (Natural)"), "Google português do Brasil", Apple aprimoradas ("Luciana (Aprimorada)"); esperar `voiceschanged`.
 - Tom humano: frases curtas e coloquiais ("Anotei: …. Está certo?", "Desculpa, não entendi. Pode repetir?", "Prontinho!"). Juntar frases curtas num mesmo trecho falado (menos pausas robóticas), até ~180 caracteres.
 - Quebrar textos longos por frase (o Chrome corta falas longas). `falar()` devolve Promise que resolve no `onend`.
 - **Cancelar a fala antes de ligar o microfone** (senão o app transcreve a própria voz).
 - Se não houver voz pt-BR no aparelho: mostrar aviso no modo técnico e seguir com o texto em destaque.
-- Números, siglas e símbolos lidos certo: pré-processar para fala (`nº` → "número", `COOPACAF` → "Coopacaf", `GT` → "G T", `A/C` → "aos cuidados de", `–` → pausa, `4ª` → "quarta", CNPJ não é lido).
+- Números, siglas e símbolos lidos certo: pré-processar para fala (`nº` → "número", `COOPACAF` → "Coopacáfi", siglas de 5+ letras em maiúsculas lidas como palavra (`COOPMAB` → "Coopmab"), `GT` → "G T", `A/C` → "aos cuidados de", `–` → pausa, `4ª` → "quarta", CNPJ não é lido).
 
 ### 6.2 Ouvir (STT) — `voz/ouvir/`
 Interface única `ouvir({ modo: 'curto' | 'longo', dicas?: string[] }) → { texto, parcial$ }`, com dois motores.

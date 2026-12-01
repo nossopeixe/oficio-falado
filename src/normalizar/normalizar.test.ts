@@ -114,3 +114,19 @@ describe('cnpj', async () => {
   });
   it('máscara', () => expect(mascararCnpj('47664322000107')).toBe('47.664.322/0001-07'));
 });
+
+describe('cooperativa falada', async () => {
+  const { sigla, tipoDaEntidade, orgao } = await import('.');
+  it('sigla', () => {
+    expect(sigla('coop mab')).toBe('COOPMAB');
+    expect(sigla('c o o p e s c a.')).toBe('COOPESCA');
+  });
+  it('tipo, artigo e preposição', () => {
+    expect(tipoDaEntidade('Colônia de Pescadores Z-4')).toEqual({ tipo: 'Colônia', artigo: 'A', prep: 'da' });
+    expect(tipoDaEntidade('Sindicato dos Pescadores de Macaé')).toEqual({ tipo: 'Sindicato', artigo: 'O', prep: 'do' });
+    expect(tipoDaEntidade('qualquer')).toEqual({ tipo: 'Cooperativa', artigo: 'A', prep: 'da' });
+  });
+  it('nome da cooperativa', () => {
+    expect(orgao('cooperativa dos pescadores de macaé')).toBe('Cooperativa dos Pescadores de Macaé');
+  });
+});

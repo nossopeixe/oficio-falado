@@ -37,7 +37,7 @@ function valorMostrado(p: Pergunta, dados: Valores): string {
 }
 
 export default function Revisao() {
-  const { estado, modelo, cat, dados, entidade, atualizar, modoTecnico } = useApp();
+  const { estado, modelo, cat, dados, atualizar, modoTecnico } = useApp();
   const nav = useNavigate();
   const [docx, setDocx] = useState<Uint8Array | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -52,7 +52,7 @@ export default function Revisao() {
     let vivo = true;
     setErro(null);
     baixarModelo(modelo.arquivo)
-      .then((m) => preencher(m, dados, { titulo: String(dados.assunto ?? modelo.titulo), autor: entidade.sigla }))
+      .then((m) => preencher(m, dados, { titulo: String(dados.assunto ?? modelo.titulo), autor: String(dados.entidade_curta) }))
       .then((b) => { if (vivo) { setDocx(b); ultimoDocx.bytes = b; ultimoDocx.chave = chave; } })
       .catch((e: Error) => vivo && setErro(e.message));
     return () => { vivo = false; };

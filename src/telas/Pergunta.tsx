@@ -19,7 +19,7 @@ import { BotaoMicrofone, formatarTempo, useEscuta } from '../ui/Microfone';
 import { RespostaSimNao } from '../ui/RespostaSimNao';
 
 export default function Pergunta() {
-  const { estado, modelo, cat, dados, atualizar, entidade } = useApp();
+  const { estado, modelo, cat, dados, atualizar } = useApp();
   const nav = useNavigate();
 
   const fim = estado ? terminou(estado) : false;
@@ -45,10 +45,10 @@ export default function Pergunta() {
         return <Falar p={p} dados={dados} aoResponder={(v) => atualizar(responder(estado, p.campo, v))} />;
       case 'relatoLivre': {
         const ctx: ContextoRedacao = {
-          entidade_artigo: entidade.artigo,
-          entidade_nome: entidade.nome,
-          entidade_sigla: entidade.sigla,
-          municipio: entidade.municipio,
+          entidade_artigo: String(dados.entidade_artigo),
+          entidade_nome: String(dados.entidade_nome),
+          entidade_sigla: String(dados.entidade_sigla || dados.entidade_curta),
+          municipio: String(dados.municipio),
           destinatario: String(dados.destinatario ?? ''),
           ac: String(dados.ac ?? ''),
           modelo_titulo: modelo.titulo,
@@ -125,7 +125,7 @@ function Escolher({ p, dados, atual, aoEscolher }: { p: PerguntaEscolher; dados:
 }
 
 // ——— falar ———
-function Falar({ p, dados, aoResponder }: { p: PerguntaFalar; dados: Valores; aoResponder: (v: string) => void }) {
+export function Falar({ p, dados, aoResponder }: { p: PerguntaFalar; dados: Valores; aoResponder: (v: string) => void }) {
   const fala = `${interpolar(p.fala, dados)} ${INSTRUCAO_FIM}`;
   const escuta = useEscuta();
   const [entendido, setEntendido] = useState<string | null>(null);

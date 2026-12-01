@@ -43,13 +43,19 @@ SECT = ('<w:sectPr><w:pgSz w:w="11906" w:h="16838"/>'
 
 H = 24  # 12 pt (cabeçalho e assinatura, como no original)
 
+def se(campo, paragrafo):
+    # Parágrafo condicional (paragraphLoop): some por inteiro quando o campo vem vazio.
+    return [para([run('{#' + campo + '}')]), paragrafo, para([run('{/' + campo + '}')])]
+
 def cabecalho():
+    # Serve para qualquer cooperativa do PEA Pescarte: o app monta "NOME (SIGLA)" ou só a sigla,
+    # e as linhas de CNPJ e endereço somem quando a cooperativa ainda não tem esses dados cadastrados.
     return [
         para([run('OFÍCIO Nº {numero}/{ano}', b=True, sz=H)], jc='right', sz=H, b=True),
-        para([run('', sz=H, br_before=True), run('{entidade_nome_maiusculo} ({entidade_sigla})', b=True, sz=H)],
+        para([run('', sz=H, br_before=True), run('{entidade_cabecalho}', b=True, sz=H)],
              jc='center', sz=H, b=True),
-        para([run('CNPJ: {entidade_cnpj}', b=True, sz=H)], jc='center', after=0, sz=H, b=True),
-        para([run('{entidade_endereco}', sz=H)], jc='center'),
+        *se('entidade_cnpj', para([run('CNPJ: {entidade_cnpj}', b=True, sz=H)], jc='center', after=0, sz=H, b=True)),
+        *se('entidade_endereco', para([run('{entidade_endereco}', sz=H)], jc='center')),
     ]
 
 def destinatario():
@@ -69,7 +75,7 @@ def vocativo():
     return para([run('{vocativo}')])
 
 def abertura(resto):
-    return para([run('{entidade_artigo} '), run('{entidade_nome} – {entidade_sigla}', b=True), run(resto)])
+    return para([run('{entidade_artigo} '), run('{entidade_nome_sigla}', b=True), run(resto)])
 
 def loop(nome):
     # Padrão docxtemplater paragraphLoop: abertura e fechamento em parágrafos próprios (removidos no render);
@@ -126,11 +132,11 @@ def body_contadora():
                   '{entidade_prep} {entidade_tipo}.')]),
         para([run('Considera-se que a participação da empresa nesses espaços contribuirá para o fortalecimento da gestão '
                   'institucional, a qualificação dos processos decisórios e o cumprimento das obrigações legais e '
-                  'contábeis {entidade_prep} {entidade_sigla}.')]),
+                  'contábeis {entidade_prep} {entidade_curta}.')]),
         *extras(),
         para([run('Diante do exposto, solicita-se a apreciação da presente proposta e a viabilização da participação '
                   'presencial de representante da empresa nas Assembleias Gerais Ordinárias {entidade_prep} '
-                  '{entidade_sigla}, ao longo da {fase} do PEA Pescarte.')]),
+                  '{entidade_curta}, ao longo da {fase} do PEA Pescarte.')]),
     ] + fechamento()
 
 def body_livre():

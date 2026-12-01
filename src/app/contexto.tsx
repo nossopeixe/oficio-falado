@@ -1,21 +1,33 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { carregarEntidades, carregarModelos, entidadeAtiva, salvarEntidadesLocais } from '../dados/catalogo';
+import { gravar, ler } from '../dados/armazenamento';
+import { carregarEntidades, carregarModelos, salvarEntidadeLocal, salvarEntidadesLocais } from '../dados/catalogo';
 import { apagarRascunho, gravarRascunho, lerRascunho } from '../dados/historico';
-import { montarDados } from '../fluxo/dados';
+import { montarDados, valoresIniciais } from '../fluxo/dados';
 import { iniciar, type EstadoFluxo } from '../fluxo/motor';
 import { hojeIso } from '../normalizar';
-import type { CatalogoEntidades, CatalogoModelos, Entidade, Modelo, Valores } from '../tipos';
+import type { CatalogoEntidades, CatalogoModelos, Entidade, Modelo, Municipio, Valores } from '../tipos';
+
+export interface Selecao {
+  municipioId?: string;
+  entidadeId?: string;
+}
 
 interface Contexto {
   cat: CatalogoModelos;
   ents: CatalogoEntidades;
-  entidade: Entidade;
+  selecao: Selecao;
+  /** Cooperativa do ofício em andamento (ou a escolhida, antes de começar). */
+  entidade: Entidade | null;
+  municipio: Municipio | undefined;
   estado: EstadoFluxo | null;
   modelo: Modelo | null;
   dados: Valores | null; // dados completos do ofício em andamento
   rascunho: EstadoFluxo | null;
   modoTecnico: boolean;
   setModoTecnico: (v: boolean) => void;
+  escolherMunicipio: (id: string) => void;
+  escolherEntidade: (id: string) => void;
+  salvarEntidade: (e: Entidade) => void;
   comecar: (modeloId: string) => void;
   continuarRascunho: () => void;
   descartarRascunho: () => void;
@@ -39,6 +51,7 @@ export function ProvedorApp({ children, carregando, falha }: { children: ReactNo
   const [estado, setEstado] = useState<EstadoFluxo | null>(null);
   const [rascunho, setRascunho] = useState<EstadoFluxo | null>(() => lerRascunho());
   const [modoTecnico, setModoTecnico] = useState(false);
+  const [selecao, setSelecao] = useState<Selecao>(() => ler<Selecao>('selecao', {}));
 
   useEffect(() => {
     Promise.all([carregarModelos(), carregarEntidades()])
@@ -46,11 +59,19 @@ export function ProvedorApp({ children, carregando, falha }: { children: ReactNo
       .catch((e: Error) => setErro(e.message));
   }, []);
 
-  const entidade = useMemo(() => (ents ? entidadeAtiva(ents) : null), [ents]);
+  const mudarSelecao = useCallback((s: Selecao) => { setSelecao(s); gravar('selecao', s); }, []);
+
+  const entidadeId = estado?.entidadeId ?? selecao.entidadeId;
+  const municipioId = estado?.municipioId ?? selecao.municipioId;
+  const entidade = useMemo(() => ents?.entidades.find((e) => e.id === entidadeId) ?? null, [ents, entidadeId]);
+  const municipio = useMemo(
+    () => ents?.municipios.find((m) => m.id === (municipioId ?? entidade?.municipios?.[0])),
+    [ents, municipioId, entidade],
+  );
   const modelo = useMemo(() => (cat && estado ? cat.modelos.find((m) => m.id === estado.modeloId) ?? null : null), [cat, estado]);
   const dados = useMemo(
-    () => (modelo && entidade && ents && estado ? montarDados(modelo, entidade, ents.faseAtual, estado.valores) : null),
-    [modelo, entidade, ents, estado],
+    () => (modelo && entidade && ents && estado ? montarDados(modelo, entidade, municipio, ents.faseAtual, estado.valores) : null),
+    [modelo, entidade, municipio, ents, estado],
   );
 
   const atualizar = useCallback((e: EstadoFluxo) => { setEstado(e); gravarRascunho(e); }, []);
@@ -58,21 +79,22 @@ export function ProvedorApp({ children, carregando, falha }: { children: ReactNo
   const comecar = useCallback((modeloId: string) => {
     if (!cat || !entidade) return;
     const m = cat.modelos.find((x) => x.id === modeloId)!;
-    // Número fica "XX" para preencher à mão; quem assina é perguntado a cada ofício (pode ficar em branco).
-    const e = iniciar(m, cat, {
-      numero: 'XX',
-      ano: String(new Date().getFullYear()),
-      data_iso: hojeIso(),
-      signatario_nome: '',
-      signatario_cargo: '',
-    });
+    const e = iniciar(m, cat, valoresIniciais(m, cat, entidade, hojeIso()), { entidadeId: entidade.id, municipioId: municipio?.id });
     apagarRascunho();
     setRascunho(null);
     atualizar(e);
-  }, [cat, entidade, atualizar]);
+  }, [cat, entidade, municipio, atualizar]);
 
-  const valor: Contexto | null = cat && ents && entidade ? {
-    cat, ents, entidade, estado, modelo, dados, rascunho, modoTecnico, setModoTecnico,
+  const salvarEntidade = useCallback((e: Entidade) => {
+    salvarEntidadeLocal(e);
+    setEnts((c) => (c ? { ...c, entidades: [...c.entidades.filter((x) => x.id !== e.id), e] } : c));
+  }, []);
+
+  const valor: Contexto | null = cat && ents ? {
+    cat, ents, selecao, entidade, municipio, estado, modelo, dados, rascunho, modoTecnico, setModoTecnico,
+    escolherMunicipio: (id) => mudarSelecao({ municipioId: id, entidadeId: selecao.municipioId === id ? selecao.entidadeId : undefined }),
+    escolherEntidade: (id) => mudarSelecao({ ...selecao, entidadeId: id }),
+    salvarEntidade,
     comecar,
     continuarRascunho: () => { if (rascunho) { setEstado(rascunho); setRascunho(null); } },
     descartarRascunho: () => { apagarRascunho(); setRascunho(null); },

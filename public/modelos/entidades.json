@@ -1,10 +1,95 @@
 {
-  "versao": 1,
+  "versao": 2,
   "faseAtual": "4ª Fase",
-  "entidadePadrao": "coopacaf",
+  "fonte": "Municípios do PEA Pescarte e as 12 cooperativas que aparecem no Painel PGTRs, página pública /empreendimentos (consultada em 01/12/2026). O painel não traz endereço nem a maioria dos CNPJs: sem eles o ofício sai sem essas linhas. COOPMAB e COOPEAPRO só têm sigla: o app pergunta o nome completo na hora. São João da Barra ainda não tem cooperativa informada no painel: a pessoa fala o nome.",
+  "municipios": [
+    {
+      "id": "arraial-do-cabo",
+      "nome": "Arraial do Cabo",
+      "uf": "RJ",
+      "falado": [
+        "arraial"
+      ]
+    },
+    {
+      "id": "armacao-dos-buzios",
+      "nome": "Armação dos Búzios",
+      "uf": "RJ",
+      "falado": [
+        "búzios",
+        "buzios",
+        "armação"
+      ]
+    },
+    {
+      "id": "cabo-frio",
+      "nome": "Cabo Frio",
+      "uf": "RJ",
+      "falado": [
+        "cabo frio"
+      ]
+    },
+    {
+      "id": "campos-dos-goytacazes",
+      "nome": "Campos dos Goytacazes",
+      "uf": "RJ",
+      "falado": [
+        "campos"
+      ]
+    },
+    {
+      "id": "carapebus",
+      "nome": "Carapebus",
+      "uf": "RJ",
+      "falado": []
+    },
+    {
+      "id": "macae",
+      "nome": "Macaé",
+      "uf": "RJ",
+      "falado": []
+    },
+    {
+      "id": "quissama",
+      "nome": "Quissamã",
+      "uf": "RJ",
+      "falado": []
+    },
+    {
+      "id": "rio-das-ostras",
+      "nome": "Rio das Ostras",
+      "uf": "RJ",
+      "falado": [
+        "ostras"
+      ]
+    },
+    {
+      "id": "sao-francisco-de-itabapoana",
+      "nome": "São Francisco de Itabapoana",
+      "uf": "RJ",
+      "falado": [
+        "são francisco",
+        "itabapoana",
+        "gargaú"
+      ]
+    },
+    {
+      "id": "sao-joao-da-barra",
+      "nome": "São João da Barra",
+      "uf": "RJ",
+      "falado": [
+        "são joão",
+        "atafona"
+      ]
+    }
+  ],
+  "entidadePadrao": "",
   "entidades": [
     {
       "id": "coopacaf",
+      "municipios": [
+        "cabo-frio"
+      ],
       "nome": "Cooperativa de Pescadores Artesanais e Familiares de Cabo Frio",
       "sigla": "COOPACAF",
       "tipo": "Cooperativa",
@@ -12,10 +97,167 @@
       "prep": "da",
       "cnpj": "47.664.322/0001-07",
       "endereco": "Avenida Nilo Peçanha, 73, Loja 11, Centro – Cabo Frio/RJ – CEP 28930-000",
-      "municipio": "Cabo Frio",
-      "uf": "RJ",
-      "cidadeDaAssinatura": "Cabo Frio",
-      "_conferir": "Confirmar a razão social exata no cartão CNPJ: os ofícios originais alternam 'Cooperativa de Pescadores' e 'Cooperativa dos Pescadores'."
+      "_conferir": "Razão social: os ofícios originais alternam 'de' e 'dos' Pescadores; confirmar no cartão CNPJ.",
+      "contabilidade": {
+        "empresa": "PERES & FERNANDES SOLUÇÕES EMPRESARIAIS LTDA.",
+        "ac": "Gizelle Maria Peres Siqueira Fernandes"
+      },
+      "_fonte": "Painel PGTRs, página pública /empreendimentos (consultada em 01/12/2026)"
+    },
+    {
+      "id": "coopemar",
+      "municipios": [
+        "arraial-do-cabo"
+      ],
+      "nome": "Cooperativa de Maricultores e Maricultoras Ressurgência",
+      "sigla": "COOPEMAR",
+      "tipo": "Cooperativa",
+      "artigo": "A",
+      "prep": "da",
+      "cnpj": "",
+      "endereco": "",
+      "_conferir": "UPM 1 de Arraial do Cabo (Enseada dos Cardeiros/Forno). Completar CNPJ e endereço."
+    },
+    {
+      "id": "coopemajup",
+      "municipios": [
+        "arraial-do-cabo"
+      ],
+      "nome": "Cooperativa de Maricultores Jubarte da Prainha",
+      "sigla": "COOPEMAJUP",
+      "tipo": "Cooperativa",
+      "artigo": "A",
+      "prep": "da",
+      "cnpj": "",
+      "endereco": "",
+      "_conferir": "UPM 2 de Arraial do Cabo (Prainha). Completar CNPJ e endereço."
+    },
+    {
+      "id": "coopamass",
+      "municipios": [
+        "arraial-do-cabo"
+      ],
+      "nome": "Cooperativa Aquícola de Massambaba",
+      "sigla": "COOPAMASS",
+      "tipo": "Cooperativa",
+      "artigo": "A",
+      "prep": "da",
+      "cnpj": "",
+      "endereco": "",
+      "_conferir": "UPA de Arraial do Cabo. Completar CNPJ e endereço."
+    },
+    {
+      "id": "coopmab",
+      "municipios": [
+        "armacao-dos-buzios"
+      ],
+      "nome": "",
+      "sigla": "COOPMAB",
+      "tipo": "Cooperativa",
+      "artigo": "A",
+      "prep": "da",
+      "cnpj": "",
+      "endereco": "",
+      "_conferir": "UPM e UPS de Búzios, fundada em 03/11/2026. O painel só tem a sigla: completar nome, CNPJ e endereço."
+    },
+    {
+      "id": "coopesca",
+      "municipios": [
+        "campos-dos-goytacazes",
+        "quissama"
+      ],
+      "nome": "Cooperativa de Pescadores e Pescadoras Artesanais de Campos dos Goytacazes e Quissamã",
+      "sigla": "COOPESCA",
+      "tipo": "Cooperativa",
+      "artigo": "A",
+      "prep": "da",
+      "cnpj": "",
+      "endereco": "",
+      "_conferir": "UBP de Campos dos Goytacazes. Completar CNPJ e endereço."
+    },
+    {
+      "id": "coopacamp",
+      "municipios": [
+        "campos-dos-goytacazes"
+      ],
+      "nome": "Cooperativa de Aquicultura de Pescadores e Pescadoras Artesanais de Campos dos Goytacazes",
+      "sigla": "COOPACAMP",
+      "tipo": "Cooperativa",
+      "artigo": "A",
+      "prep": "da",
+      "cnpj": "",
+      "endereco": "",
+      "_conferir": "UPA de Campos. No campo 'Organização' do painel está 'Pescadores e Pescadores' (provável erro de digitação); no histórico, 'Pescadores e Pescadoras'. Confirmar no cartão CNPJ."
+    },
+    {
+      "id": "coopaacar",
+      "municipios": [
+        "carapebus"
+      ],
+      "nome": "Cooperativa de Pesca Artesanal, Aquicultura e Alevinagem de Carapebus",
+      "sigla": "COOPAACAR",
+      "tipo": "Cooperativa",
+      "artigo": "A",
+      "prep": "da",
+      "cnpj": "",
+      "endereco": "",
+      "_conferir": "UPA e UPALE de Carapebus. Completar CNPJ e endereço."
+    },
+    {
+      "id": "coopamac",
+      "municipios": [
+        "macae"
+      ],
+      "nome": "Cooperativa da Pesca Artesanal de Macaé",
+      "sigla": "COOPAMAC",
+      "tipo": "Cooperativa",
+      "artigo": "A",
+      "prep": "da",
+      "cnpj": "",
+      "endereco": "",
+      "_conferir": "UBP de Macaé. Completar CNPJ e endereço."
+    },
+    {
+      "id": "coopebbr",
+      "municipios": [
+        "quissama"
+      ],
+      "nome": "Cooperativa Barra, Beira de Lagoa e Ribeira",
+      "sigla": "COOPEBBR",
+      "tipo": "Cooperativa",
+      "artigo": "A",
+      "prep": "da",
+      "cnpj": "",
+      "endereco": "",
+      "_conferir": "UPA de Quissamã. Completar CNPJ e endereço."
+    },
+    {
+      "id": "coopeapro",
+      "municipios": [
+        "rio-das-ostras"
+      ],
+      "nome": "",
+      "sigla": "COOPEAPRO",
+      "tipo": "Cooperativa",
+      "artigo": "A",
+      "prep": "da",
+      "cnpj": "",
+      "endereco": "",
+      "_conferir": "UPA e UPP de Rio das Ostras, constituída em 10/11/2026. O painel só tem a sigla: completar nome, CNPJ e endereço."
+    },
+    {
+      "id": "coopeasfi",
+      "municipios": [
+        "sao-francisco-de-itabapoana"
+      ],
+      "nome": "Cooperativa de Pescadores Artesanais de São Francisco de Itabapoana",
+      "sigla": "COOPEASFI",
+      "tipo": "Cooperativa",
+      "artigo": "A",
+      "prep": "da",
+      "cnpj": "45.587.163/0001-50",
+      "endereco": "",
+      "_conferir": "UBP de São Francisco de Itabapoana. CNPJ tirado do histórico do PGTR. Completar endereço."
     }
   ]
 }

@@ -11,8 +11,12 @@ export interface Env {
   AI: Ai;
   ALLOWED_ORIGIN: string;
   GROQ_API_KEY?: string;
+  /** Voz neural opcional (ex.: "xai/grok-tts"). Vazio = desligada; o app usa a voz do aparelho. */
+  TTS_MODELO?: string;
+  TTS_VOZ?: string;
   LIMITE_TRANSCRICAO?: Limitador;
   LIMITE_REDACAO?: Limitador;
+  LIMITE_FALA?: Limitador;
 }
 
 export const MAX_AUDIO = 3 * 1024 * 1024;
@@ -63,6 +67,70 @@ export async function transcrever(req: Request, env: Env): Promise<{ status: num
     return { status: 200, corpo: { texto: (r?.text ?? '').trim() } };
   } catch (e) {
     return ehCota(e) ? { status: 429, corpo: { erro: 'cota' } } : { status: 502, corpo: { erro: 'transcricao' } };
+  }
+}
+
+// ——— Voz neural (opcional) ———
+export const MAX_FALA = 400;
+
+async function resumoHex(texto: string): Promise<string> {
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
+  return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function tipoAudio(b: Uint8Array): string {
+  const ini = String.fromCharCode(...b.subarray(0, 4));
+  if (ini === 'RIFF') return 'audio/wav';
+  if (ini === 'OggS') return 'audio/ogg';
+  return 'audio/mpeg';
+}
+
+/** Os modelos de voz devolvem o áudio de jeitos diferentes: bytes, fluxo, base64 ou um link. */
+async function bytesDoAudio(r: unknown): Promise<Uint8Array> {
+  if (r instanceof Uint8Array) return r;
+  if (r instanceof ArrayBuffer) return new Uint8Array(r);
+  if (r instanceof ReadableStream || r instanceof Response) return new Uint8Array(await new Response(r instanceof Response ? r.body : r).arrayBuffer());
+  const o = r as { audio?: unknown; result?: { audio?: unknown } } | null;
+  const audio = o?.audio ?? o?.result?.audio;
+  if (typeof audio === 'string') {
+    if (/^https?:\/\//.test(audio)) {
+      const resp = await fetch(audio);
+      if (!resp.ok) throw new Error(`audio ${resp.status}`);
+      return new Uint8Array(await resp.arrayBuffer());
+    }
+    const bin = atob(audio.replace(/^data:[^,]+,/, ''));
+    return Uint8Array.from(bin, (c) => c.charCodeAt(0));
+  }
+  if (audio) return bytesDoAudio(audio);
+  throw new Error('formato de áudio desconhecido');
+}
+
+/** Texto → áudio, com cache: a mesma frase só é gerada (e cobrada) uma vez. */
+export async function falarNeural(corpo: unknown, env: Env, cors: Record<string, string>): Promise<Response> {
+  if (!env.TTS_MODELO) return json({ erro: 'tts-desligado' }, 404, cors);
+  const texto = String((corpo as { texto?: string })?.texto ?? '').replace(/\s+/g, ' ').trim();
+  if (!texto) return json({ erro: 'texto-vazio' }, 400, cors);
+  if (texto.length > MAX_FALA) return json({ erro: 'texto-grande' }, 413, cors);
+
+  const chaveCache = new Request(`https://cache.oficio-falado/tts/${encodeURIComponent(env.TTS_MODELO)}/${encodeURIComponent(env.TTS_VOZ ?? '')}/${await resumoHex(texto)}`);
+  const cache = typeof caches !== 'undefined' ? (caches as unknown as { default: Cache }).default : null;
+  const guardado = await cache?.match(chaveCache);
+  if (guardado) {
+    const r = new Response(guardado.body, guardado);
+    Object.entries(cors).forEach(([k, v]) => r.headers.set(k, v));
+    return r;
+  }
+  try {
+    const voz = env.TTS_VOZ ? { voice: env.TTS_VOZ, voice_id: env.TTS_VOZ } : {};
+    const bytes = await bytesDoAudio(await env.AI.run(env.TTS_MODELO, { text: texto, language: 'pt-BR', ...voz }));
+    if (bytes.byteLength < 100) throw new Error('áudio vazio');
+    const resposta = new Response(bytes, {
+      headers: { 'Content-Type': tipoAudio(bytes), 'Cache-Control': 'public, max-age=2592000', ...cors },
+    });
+    await cache?.put(chaveCache, resposta.clone());
+    return resposta;
+  } catch (e) {
+    return ehCota(e) ? json({ erro: 'cota' }, 429, cors) : json({ erro: 'tts' }, 502, cors);
   }
 }
 
@@ -155,7 +223,16 @@ export default {
       if (req.method === 'OPTIONS') { status = 204; return new Response(null, { status, headers: cors }); }
       if (origem && !cors['Access-Control-Allow-Origin']) { status = 403; return json({ erro: 'origem' }, status, cors); }
 
-      if (req.method === 'GET' && url.pathname === '/saude') { status = 200; return json({ ok: true }, status, cors); }
+      if (req.method === 'GET' && url.pathname === '/saude') { status = 200; return json({ ok: true, tts: Boolean(env.TTS_MODELO) }, status, cors); }
+
+      if (req.method === 'POST' && url.pathname === '/falar') {
+        if (!(await limitar(env.LIMITE_FALA, req))) { status = 429; return json({ erro: 'limite' }, status, cors); }
+        let corpo: unknown;
+        try { corpo = await req.json(); } catch { status = 400; return json({ erro: 'json' }, status, cors); }
+        const r = await falarNeural(corpo, env, cors);
+        status = r.status;
+        return r;
+      }
 
       if (req.method === 'POST' && url.pathname === '/transcrever') {
         if (!(await limitar(env.LIMITE_TRANSCRICAO, req))) { status = 429; return json({ erro: 'limite' }, status, cors); }

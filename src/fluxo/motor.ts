@@ -5,6 +5,8 @@ import type { CatalogoModelos, Modelo, Pergunta, Redacao, Valores } from '../tip
 
 export interface EstadoFluxo {
   modeloId: string;
+  entidadeId?: string; // cooperativa escolhida (o histórico regera com ela)
+  municipioId?: string; // município de atuação escolhido
   fila: string[]; // caminhos das perguntas: "confirma_destino" ou "confirma_destino>empresa"
   pos: number;
   valores: Valores;
@@ -29,15 +31,35 @@ export function acharPergunta(caminho: string, modelo: Modelo, cat: CatalogoMode
   return atual!;
 }
 
-export function iniciar(modelo: Modelo, cat: CatalogoModelos, valoresIniciais: Valores): EstadoFluxo {
+/** Campos que as perguntas do modelo (e as comuns) preenchem. */
+export function camposDoModelo(modelo: Modelo, cat: CatalogoModelos): Set<string> {
+  const out = new Set<string>();
+  const visitar = (ps: Pergunta[]) => ps.forEach((p) => {
+    if ('campo' in p) out.add(p.campo);
+    if (p.tipo === 'confirmarValor') { p.campos.forEach((c) => out.add(c)); visitar(p.seNao); }
+  });
+  visitar(todasPerguntas(modelo, cat));
+  return out;
+}
+
+export function iniciar(
+  modelo: Modelo, cat: CatalogoModelos, valoresIniciais: Valores,
+  origem: { entidadeId?: string; municipioId?: string } = {},
+): EstadoFluxo {
   const valores: Valores = { ...valoresIniciais };
   for (const p of todasPerguntas(modelo, cat)) {
     if (p.tipo === 'escolher' && valores[p.campo] === undefined) valores[p.campo] = p.padrao;
     if (p.tipo === 'relatoLivre' && valores[p.campo] === undefined) valores[p.campo] = [];
   }
+  // "Está certo?" sem nada para confirmar (ex.: cooperativa sem contabilidade cadastrada): pergunta direto.
+  const fila = todasPerguntas(modelo, cat).flatMap((p) =>
+    p.tipo === 'confirmarValor' && valores[p.campos[0]] === ''
+      ? p.seNao.map((s) => `${p.id}>${s.id}`)
+      : [p.id]);
   return {
     modeloId: modelo.id,
-    fila: todasPerguntas(modelo, cat).map((p) => p.id),
+    ...origem,
+    fila,
     pos: 0,
     valores,
     redacoes: {},
@@ -91,7 +113,7 @@ export function voltar(e: EstadoFluxo): EstadoFluxo {
   let pos = e.pos - 1;
   let fila = e.fila;
   const anterior = fila[pos];
-  if (anterior.includes('>')) {
+  if (anterior.includes('>') && fila.includes(anterior.split('>')[0])) {
     const pai = anterior.split('>')[0];
     const iPai = fila.indexOf(pai);
     fila = fila.filter((c, i) => i <= iPai || !c.startsWith(`${pai}>`));

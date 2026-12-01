@@ -13,7 +13,8 @@ const ents = JSON.parse(fs.readFileSync(path.join(DIR, 'entidades.json'), 'utf8'
 // Preenchidos pelo app (entidade, número "XX", ano) — não são perguntados.
 const DA_ENTIDADE = [
   'entidade_nome', 'entidade_nome_maiusculo', 'entidade_sigla', 'entidade_tipo', 'entidade_artigo', 'entidade_prep',
-  'entidade_cnpj', 'entidade_endereco', 'municipio', 'municipio_uf', 'cidade', 'fase', 'numero', 'ano',
+  'entidade_cnpj', 'entidade_endereco', 'entidade_cabecalho', 'entidade_nome_sigla', 'entidade_com_sigla', 'entidade_curta',
+  'municipio', 'municipio_uf', 'cidade', 'fase', 'numero', 'ano',
 ];
 const DERIVADOS_FIXOS = { data_iso: ['data_extenso'], signatario_cargo: ['signatario_linha'] };
 

@@ -8,6 +8,8 @@ export interface ItemHistorico {
   modeloId: string;
   titulo?: string;
   destinatario?: string;
+  cooperativa?: string;
+  municipio?: string;
   numero: string;
   ano: string;
   assunto: string;

@@ -3,6 +3,8 @@ import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import Abertura from '../telas/Abertura';
 import EscolherOficio from '../telas/EscolherOficio';
 import Guardados from '../telas/Guardados';
+import Municipio from '../telas/Municipio';
+import Cooperativa from '../telas/Cooperativa';
 import { ComoAssinar, Privacidade } from '../telas/Informativas';
 import Pergunta from '../telas/Pergunta';
 import Pronto from '../telas/Pronto';
@@ -22,6 +24,8 @@ export default function App() {
         <Suspense fallback={<main className="tela"><Carregando texto="Abrindo…" /></main>}>
           <Routes>
             <Route path="/" element={<Abertura />} />
+            <Route path="/municipio" element={<Municipio />} />
+            <Route path="/cooperativa" element={<Cooperativa />} />
             <Route path="/escolher" element={<EscolherOficio />} />
             <Route path="/pergunta" element={<Pergunta />} />
             <Route path="/revisao" element={<Revisao />} />

@@ -7,7 +7,8 @@ import PizZip from 'pizzip';
 // @ts-expect-error pdfmake 0.2 não publica tipos para o printer do Node
 import PdfPrinter from 'pdfmake/src/printer';
 import { describe, expect, it } from 'vitest';
-import { montarDados } from '../fluxo/dados';
+import { entidadePelaFala, entidadesDoMunicipio } from '../dados/catalogo';
+import { montarDados, valoresIniciais } from '../fluxo/dados';
 import { iniciar, responder, responderRelato } from '../fluxo/motor';
 import type { CatalogoEntidades, CatalogoModelos } from '../tipos';
 import { docxParaPdfmake } from './docxParaPdf';
@@ -17,7 +18,8 @@ const RAIZ = path.resolve(__dirname, '../..');
 const ler = (p: string) => fs.readFileSync(path.join(RAIZ, p));
 const cat: CatalogoModelos = JSON.parse(ler('public/modelos/modelos.json').toString());
 const ents: CatalogoEntidades = JSON.parse(ler('public/modelos/entidades.json').toString());
-const entidade = ents.entidades[0];
+const entidade = ents.entidades.find((e) => e.id === 'coopacaf')!;
+const caboFrio = ents.municipios.find((m) => m.id === 'cabo-frio');
 const fonte = (n: string) => path.join(RAIZ, 'public/fonts', n);
 const printer = new PdfPrinter({
   Arial: {
@@ -26,12 +28,10 @@ const printer = new PdfPrinter({
   },
 });
 
-const comuns = { numero: 'XX', ano: '2026', data_iso: '2026-12-02', signatario_nome: '', signatario_cargo: '' };
-
 function dadosDe(modeloId: string, assinante: { signatario_nome: string; signatario_cargo: string }, ajustar: (e: ReturnType<typeof iniciar>) => ReturnType<typeof iniciar>) {
   const modelo = cat.modelos.find((m) => m.id === modeloId)!;
-  const estado = ajustar(iniciar(modelo, cat, { ...comuns, ...assinante }));
-  return { modelo, dados: montarDados(modelo, entidade, ents.faseAtual, estado.valores) };
+  const estado = ajustar(iniciar(modelo, cat, { ...valoresIniciais(modelo, cat, entidade, '2026-12-02'), ...assinante }));
+  return { modelo, dados: montarDados(modelo, entidade, caboFrio, ents.faseAtual, estado.valores) };
 }
 
 const casos = {
@@ -101,5 +101,76 @@ describe('documentos', () => {
     const t = textoDoDocx(preencher(ler('public/modelos/oficio_contadora_ago.docx'), casos.oficio_contadora_ago.dados, { titulo: 't', autor: 'a' }));
     const i = t.findIndex((p) => p.startsWith('Ressalta-se'));
     expect(t[i + 1]).toMatch(/^Diante do exposto/);
+  });
+});
+
+describe('qualquer cooperativa do PEA Pescarte', () => {
+  const coopmab = ents.entidades.find((e) => e.id === 'coopmab')!;
+  const buzios = ents.municipios.find((m) => m.id === 'armacao-dos-buzios');
+
+  it('tem os 10 municípios', () => {
+    expect(ents.municipios.map((m) => m.nome)).toEqual([
+      'Arraial do Cabo', 'Armação dos Búzios', 'Cabo Frio', 'Campos dos Goytacazes', 'Carapebus',
+      'Macaé', 'Quissamã', 'Rio das Ostras', 'São Francisco de Itabapoana', 'São João da Barra',
+    ]);
+  });
+
+  it('tem as 12 cooperativas do Painel PGTRs, cada uma no seu município', () => {
+    const porMunicipio = Object.fromEntries(
+      ents.municipios.map((m) => [m.id, entidadesDoMunicipio(ents, m.id).map((e) => e.sigla).sort()]),
+    );
+    expect(porMunicipio).toEqual({
+      'arraial-do-cabo': ['COOPAMASS', 'COOPEMAJUP', 'COOPEMAR'],
+      'armacao-dos-buzios': ['COOPMAB'],
+      'cabo-frio': ['COOPACAF'],
+      'campos-dos-goytacazes': ['COOPACAMP', 'COOPESCA'],
+      carapebus: ['COOPAACAR'],
+      macae: ['COOPAMAC'],
+      quissama: ['COOPEBBR', 'COOPESCA'],
+      'rio-das-ostras': ['COOPEAPRO'],
+      'sao-francisco-de-itabapoana': ['COOPEASFI'],
+      'sao-joao-da-barra': [],
+    });
+  });
+
+  it('reconhece a cooperativa falada, e pergunta de novo quando a fala serve para duas', () => {
+    const arraial = entidadesDoMunicipio(ents, 'arraial-do-cabo');
+    const campos = entidadesDoMunicipio(ents, 'campos-dos-goytacazes');
+    expect(entidadePelaFala('é a jubarte da prainha', arraial)?.sigla).toBe('COOPEMAJUP');
+    expect(entidadePelaFala('ressurgência', arraial)?.sigla).toBe('COOPEMAR');
+    expect(entidadePelaFala('a de massambaba', arraial)?.sigla).toBe('COOPAMASS');
+    expect(entidadePelaFala('co o pe mar', arraial)?.sigla).toBe('COOPEMAR');
+    expect(entidadePelaFala('maricultores', arraial)).toBeNull(); // serve para duas
+    expect(entidadePelaFala('a de campos', campos)).toBeNull(); // serve para duas
+    expect(entidadePelaFala('a de aquicultura de campos', campos)?.sigla).toBe('COOPACAMP');
+    expect(entidadePelaFala('a de campos e quissamã', campos)?.sigla).toBe('COOPESCA');
+    expect(entidadePelaFala('coopacamp', campos)?.sigla).toBe('COOPACAMP');
+  });
+
+  it('cooperativa só com sigla e sem CNPJ: cabeçalho com a sigla e sem linhas vazias', () => {
+    const modelo = cat.modelos.find((m) => m.id === 'petrobras_gt')!;
+    const estado = iniciar(modelo, cat, valoresIniciais(modelo, cat, coopmab, '2026-12-02'));
+    const dados = montarDados(modelo, coopmab, buzios, ents.faseAtual, estado.valores);
+    const t = textoDoDocx(preencher(ler(`public/modelos/${modelo.arquivo}`), dados, { titulo: 't', autor: 'a' }));
+    expect(t[1]).toBe('\nCOOPMAB');
+    expect(t.join(' ')).not.toMatch(/CNPJ|COOPACAF|Cabo Frio/);
+    expect(t.find((p) => p.startsWith('A COOPMAB, por meio de sua representação legal'))).toBeTruthy();
+    expect(t.join(' ')).toContain('no município de Armação dos Búzios/RJ');
+    expect(t.join(' ')).toContain('Armação dos Búzios, 2 de dezembro de 2026');
+  });
+
+  it('ofício à contabilidade: sem contabilidade cadastrada, pergunta direto a empresa', () => {
+    const modelo = cat.modelos.find((m) => m.id === 'contadora_ago')!;
+    const estado = iniciar(modelo, cat, valoresIniciais(modelo, cat, coopmab, '2026-12-02'));
+    expect(estado.fila.slice(0, 2)).toEqual(['confirma_destino>empresa', 'confirma_destino>pessoa']);
+    const daCoopacaf = iniciar(modelo, cat, valoresIniciais(modelo, cat, entidade, '2026-12-02'));
+    expect(daCoopacaf.fila[0]).toBe('confirma_destino');
+    expect(daCoopacaf.valores.destinatario_empresa).toBe('PERES & FERNANDES SOLUÇÕES EMPRESARIAIS LTDA.');
+  });
+
+  it('a contabilidade da COOPACAF não vaza para o ofício à Petrobras', () => {
+    const modelo = cat.modelos.find((m) => m.id === 'petrobras_gt')!;
+    const v = valoresIniciais(modelo, cat, entidade, '2026-12-02');
+    expect(v.ac).toBeUndefined();
   });
 });

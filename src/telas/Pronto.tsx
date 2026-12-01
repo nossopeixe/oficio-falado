@@ -12,7 +12,7 @@ import { ultimoDocx } from './Revisao';
 import { TEXTO_ASSINAR_CURTO } from './textos';
 
 export default function Pronto() {
-  const { estado, modelo, dados, entidade, encerrar } = useApp();
+  const { estado, modelo, dados, encerrar } = useApp();
   const nav = useNavigate();
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [feito, setFeito] = useState<string | null>(null);
@@ -23,17 +23,18 @@ export default function Pronto() {
   useEffect(() => {
     if (!estado || !modelo || !dados) return;
     guardarNoHistorico({
-      id: estado.iniciadoEm, quando: new Date().toISOString(), entidadeId: entidade.id, modeloId: modelo.id,
+      id: estado.iniciadoEm, quando: new Date().toISOString(), entidadeId: estado.entidadeId ?? '', modeloId: modelo.id,
+      cooperativa: String(dados.entidade_curta), municipio: String(dados.municipio),
       titulo: modelo.titulo, destinatario: String(dados.destinatario ?? '').split('\n')[0],
       numero: String(dados.numero), ano: String(dados.ano), assunto: String(dados.assunto ?? ''), estado,
     });
     apagarRascunho();
-  }, [estado, modelo, dados, entidade]);
+  }, [estado, modelo, dados]);
 
   if (!estado || !modelo || !dados) return <Navigate to="/" replace />;
 
-  const meta = { titulo: String(dados.assunto ?? modelo.titulo), autor: entidade.sigla };
-  const nome = nomeArquivo({ data: String(dados.data_iso), sigla: entidade.sigla, modeloId: modelo.id, destinatario: String(dados.destinatario ?? '') });
+  const meta = { titulo: String(dados.assunto ?? modelo.titulo), autor: String(dados.entidade_curta) };
+  const nome = nomeArquivo({ data: String(dados.data_iso), sigla: String(dados.entidade_curta), modeloId: modelo.id, destinatario: String(dados.destinatario ?? '') });
 
   const obterDocx = async () => {
     if (ultimoDocx.bytes && ultimoDocx.chave === JSON.stringify(dados)) return ultimoDocx.bytes;
