@@ -10,7 +10,7 @@ Aplicativo web (PWA) em que um pescador ou pescadora **fala** e recebe o **ofíc
 
 1. **Toque para começar** → o app se apresenta e pede o microfone.
 2. **De qual município?** → os 10 municípios do PEA Pescarte (tocar ou falar). **Qual é a cooperativa?** → as cooperativas daquele município no Painel PGTRs, ou **Outra cooperativa** (a pessoa fala o nome e a sigla; fica guardada no celular). Se a cooperativa só tem sigla, o app pergunta o nome completo (pode pular).
-3. **Qual ofício?** → Petrobras (reuniões do GT), Contabilidade (Assembleias) ou Outro pedido.
+3. **Qual ofício?** → dois **exemplos prontos** (Petrobras – reuniões do GT; Contabilidade – Assembleias) ou **Outro assunto**: a pessoa **fala o assunto** ("pedir gelo para a cooperativa" vira *Assunto: Solicitação de gelo para a cooperativa.*), depois para quem vai ("a Petrobras" vira *Petróleo Brasileiro S.A. – PETROBRAS*) e conta o pedido. Dá para falar o assunto direto no microfone dessa tela.
 4. **Perguntas** → quase sempre "Está certo?". Quem assina e o cargo são perguntados (podem ficar em branco). O número do ofício sai como **XX** para preencher à mão. Para terminar de falar: dizer **"terminei"**/**"finalizei"** ou tocar no botão verde **Terminei**.
 5. **Revisão** → a página aparece como vai sair; o app lê o resumo ou o ofício inteiro.
 6. **Pronto** → Guardar em Word, Guardar em PDF ou Mandar pelo WhatsApp; cartão "Como assinar". O ofício fica em **Ofícios guardados** para baixar de novo.

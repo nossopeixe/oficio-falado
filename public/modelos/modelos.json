@@ -43,7 +43,8 @@
           "texto": "Quer explicar mais alguma coisa?",
           "fala": "Quer contar por que essas reuniões são importantes para a comunidade? Pode falar do seu jeito. Se não quiser, é só tocar em pular."
         }
-      ]
+      ],
+      "subtitulo": "Exemplo pronto"
     },
     {
       "id": "contadora_ago",
@@ -96,25 +97,35 @@
           "texto": "Quer explicar mais alguma coisa?",
           "fala": "Quer contar por que é importante a contabilidade estar nas assembleias? Pode falar do seu jeito. Se não quiser, é só tocar em pular."
         }
-      ]
+      ],
+      "subtitulo": "Exemplo pronto"
     },
     {
       "id": "livre",
       "arquivo": "oficio_livre.docx",
       "icone": "microfone",
-      "titulo": "Outro pedido",
-      "falaCartao": "Outro pedido. Você me conta o que precisa, e eu escrevo o ofício.",
+      "titulo": "Outro assunto",
+      "falaCartao": "Outro assunto. Você me fala qual é o assunto e para quem vai, e eu escrevo o ofício.",
       "fixos": {
         "vocativo": "Prezados(as) Senhores(as),"
       },
       "perguntas": [
+        {
+          "id": "assunto",
+          "tipo": "falar",
+          "campo": "assunto",
+          "normalizar": "assunto",
+          "pularSePreenchido": true,
+          "texto": "Qual é o assunto?",
+          "fala": "Qual é o assunto do ofício? Fala em poucas palavras. Por exemplo: pedir gelo para a cooperativa, ou convidar a prefeitura para uma reunião."
+        },
         {
           "id": "destino",
           "tipo": "falar",
           "campo": "destinatario",
           "normalizar": "orgao",
           "texto": "Para quem é o ofício?",
-          "fala": "Para quem vai o ofício? Me fala o nome do órgão, da prefeitura ou da empresa."
+          "fala": "Para quem vai o ofício? Pode ser a Petrobras, a prefeitura, uma secretaria ou uma empresa. Me fala o nome."
         },
         {
           "id": "pessoa",
@@ -131,10 +142,11 @@
           "campo": "paragrafos",
           "modoIA": "oficioCompleto",
           "opcional": false,
-          "texto": "Conte o que vocês precisam",
-          "fala": "Agora me conta o que vocês precisam e por quê. Fala com calma, do seu jeito."
+          "texto": "Conte mais sobre o assunto",
+          "fala": "Agora me conta mais sobre esse assunto: o que vocês precisam e por quê. Fala com calma, do seu jeito."
         }
-      ]
+      ],
+      "subtitulo": "Você fala o assunto"
     }
   ],
   "perguntasComuns": [

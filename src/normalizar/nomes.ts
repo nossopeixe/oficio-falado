@@ -2,6 +2,8 @@ import { corrigirVocabulario } from './vocabulario';
 import { espacos, limparChaves, semAcento } from './texto';
 
 const PARTICULAS = new Set(['da', 'de', 'do', 'das', 'dos', 'e', 'di', 'du', 'van', 'von']);
+// Em nomes de órgãos: "Gerência da Petrobras em Macaé", "Secretaria de Pesca na Ilha"
+const PARTICULAS_ORGAO = new Set(['em', 'no', 'na', 'nos', 'nas', 'para', 'com', 'ao', 'aos', 'à', 'às']);
 const SIGLAS = new Set([
   'IBAMA', 'ICMBIO', 'INEA', 'UENF', 'UFF', 'IPEAD', 'INSS', 'RGP', 'MPA', 'SEAP', 'MPF', 'MPRJ', 'COOPACAF',
   'PEA', 'GT', 'CNPJ', 'CPF', 'RJ', 'SPU', 'DPU', 'ANP', 'FIPERJ', 'EMATER', 'SEBRAE', 'SENAR', 'CRAS', 'CREAS',
@@ -15,7 +17,7 @@ function titulo(texto: string, siglas = false): string {
     .map((p, i) => {
       const lower = p.toLocaleLowerCase('pt-BR');
       if (siglas && SIGLAS.has(semAcento(p).toUpperCase())) return p.toUpperCase() === 'ICMBIO' ? 'ICMBio' : p.toUpperCase();
-      if (i > 0 && PARTICULAS.has(lower)) return lower;
+      if (i > 0 && (PARTICULAS.has(lower) || (siglas && PARTICULAS_ORGAO.has(lower)))) return lower;
       return lower.split('-').map(capital).join('-');
     })
     .join(' ');
@@ -41,7 +43,9 @@ export function orgao(fala: string): string {
   const t = corrigirVocabulario(limparChaves(fala).replace(/[.;:!?]+$/g, ''));
   const tt = titulo(t, true);
   // corrigirVocabulario pode ter posto nomes próprios com maiúscula; reaplica para preservar
-  return corrigirVocabulario(tt).replace(/^(a|o|à|ao|para a|para o|pra|pro)\s+/i, '').replace(/^./, (c) => c.toUpperCase());
+  const r = corrigirVocabulario(tt).replace(/^(a|o|à|ao|para a|para o|pra|pro)\s+/i, '').replace(/^./, (c) => c.toUpperCase());
+  // Só "Petrobras": usa o nome oficial da empresa (como no ofício pronto)
+  return /^petrobras$/i.test(r) ? 'Petróleo Brasileiro S.A. – PETROBRAS' : r;
 }
 
 const CARGOS: Array<[RegExp, string]> = [

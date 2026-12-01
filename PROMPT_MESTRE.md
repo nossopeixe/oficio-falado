@@ -29,7 +29,7 @@ Trabalhe em marcos (seção 17). Ao fim de cada marco: testes passando, `npm run
 2. **Uma coisa por tela.** Uma pergunta, um pictograma, no máximo 8 palavras de texto na tela.
 3. **Confirmar em vez de perguntar.** Sempre que houver um valor provável (data, destinatário de um modelo), o app **lê o valor e pergunta "Está certo?"** — sim/não. Só pede fala livre quando não há como adivinhar.
 4. **Nunca inventar.** Nem o app nem a IA podem acrescentar fato, número, data, nome ou lei que a pessoa não disse. Na dúvida, deixa de fora e avisa.
-5. **Funciona sem IA.** Sem o Worker configurado (ou sem internet), os modelos prontos funcionam 100%; o "Outro pedido" usa um redator simples local e marca o texto para revisão.
+5. **Funciona sem IA.** Sem o Worker configurado (ou sem internet), os modelos prontos funcionam 100%; o "Outro assunto" usa um redator simples local e marca o texto para revisão.
 6. **Os modelos Word mandam.** O `.docx` preenchido é a fonte única: o PDF é gerado **a partir do .docx preenchido** (seção 11). Se alguém editar o modelo no Word, Word e PDF mudam juntos.
 7. **Custo zero e sem servidor de dados.** Nada de banco de dados nem login. Os ofícios ficam só no celular (histórico local, apagável).
 8. **Acessibilidade WCAG 2.2 AA**, alvo de toque ≥ 56 px, contraste ≥ 4,5:1 (texto grande ≥ 3:1), sem depender só de cor.
@@ -45,7 +45,7 @@ LEIA-ME.md                       ← passo a passo para o dono do repositório
 public/modelos/
   oficio_petrobras_gt.docx       ← modelo docxtemplater (Petrobras – reuniões do GT)
   oficio_contadora_ago.docx      ← modelo docxtemplater (contabilidade – Assembleias Gerais)
-  oficio_livre.docx              ← modelo genérico (Outro pedido)
+  oficio_livre.docx              ← modelo genérico (Outro assunto)
   modelos.json                   ← perguntas, falas e valores fixos de cada modelo
   entidades.json                 ← 10 municípios do PEA Pescarte + 12 cooperativas do Painel PGTRs (nome, sigla, CNPJ, endereço, municípios)
 public/fonts/
@@ -78,7 +78,7 @@ Ajustes feitos em relação aos originais (manter): bloco do destinatário alinh
 | `{qtd_reunioes_extenso}` | derivado de `qtd_reunioes` (2–6, feminino) | `três` |
 | `{destinatario_empresa}` | modelo contabilidade | |
 | `{#paragrafos_extras}{.}{/paragrafos_extras}` | complemento falado (lista de parágrafos; some se vazia) | |
-| `{#paragrafos}{.}{/paragrafos}` | corpo do "Outro pedido" | |
+| `{#paragrafos}{.}{/paragrafos}` | corpo do "Outro assunto" | |
 | `{signatario_nome}` | resposta (opcional; vazio = linha em branco para escrever à mão) | `Ana dos Santos` |
 | `{signatario_linha}` | derivado do cargo: "Presidente da Cooperativa … (SIGLA)"; sem cargo, só "Cooperativa … (SIGLA)" | |
 | `{data_extenso}` | derivado de `data_iso` | `2 de dezembro de 2026` |
@@ -135,7 +135,9 @@ Progresso sempre visível como um **barquinho** andando numa linha com boias (um
 - Link discreto "Privacidade". Pressionar o logo por 2 s abre o **modo técnico** (seção 12).
 
 ### Tela 1 — Qual ofício?
-- 3 cartões grandes (pictograma + título curto + 🔊): **Petrobras – reuniões do GT**, **Contabilidade – Assembleias**, **Outro pedido**. Vem de `modelos.json`.
+- 3 cartões grandes (pictograma + título curto + 🔊): **Petrobras – reuniões do GT** e **Contabilidade – Assembleias** (marcados "Exemplo pronto") e **Outro assunto** ("Você fala o assunto", largura inteira). Vem de `modelos.json`.
+- Microfone da tela: "o da Petrobras"/"contabilidade" escolhem o exemplo; "outro assunto" abre o Outro assunto; qualquer outra fala com conteúdo ("quero pedir gelo para a cooperativa") vira o **assunto** já formatado, confirmado com "Está certo?", e a pergunta do assunto é pulada (`pularSePreenchido`). Reunião com outro órgão (prefeitura, INEA…) ou outro pedido à Petrobras não cai no exemplo da Petrobras.
+- Outro assunto pergunta, nesta ordem: assunto (normalizador `assunto`: "pedir X" → "Solicitação de X.", "convidar X" → "Convite a X.", "agradecer X" → "Agradecimento por X.", "reclamar de X" → "Reclamação sobre X.", "informar X" → "Comunicação sobre X."; só muda a forma), destinatário ("Petrobras" → "Petróleo Brasileiro S.A. – PETROBRAS"), pessoa (opcional) e o relato. O assunto escolhido pela pessoa nunca é trocado pela redação da IA.
 - Fala: *"Que ofício você quer fazer? Toque no desenho para ouvir."*
 - Tocar num cartão lê `falaCartao` e mostra **"Sim, é esse"** / **"Não, voltar"** (evita toque errado). Também aceita fala ("o da Petrobras", "contabilidade", "outro").
 
@@ -263,7 +265,7 @@ REGRAS INEGOCIÁVEIS
 7. Responda SOMENTE com um objeto JSON válido, sem texto antes ou depois.
 
 MODO "oficioCompleto"
-- "assunto": uma linha, até 20 palavras, começando por "Solicitação de", "Encaminhamento de" ou "Comunicação sobre", terminando com ponto.
+- "assunto": uma linha, até 20 palavras, terminando com ponto. Se o CONTEXTO tiver "assunto", ele foi escolhido pela pessoa: devolva esse mesmo assunto (só acerte a forma, sem mudar o sentido) e escreva os parágrafos sobre ele. Sem "assunto" no CONTEXTO, comece por "Solicitação de", "Encaminhamento de" ou "Comunicação sobre".
 - "paragrafos": de 3 a 5 parágrafos.
   - O 1º começa exatamente com: "{entidade_artigo} {entidade_nome} – {entidade_sigla}, por meio de sua representação legal, vem, respeitosamente, " e apresenta o pedido.
   - Os do meio explicam o motivo e a situação, só com o que foi dito.
@@ -285,7 +287,7 @@ Mensagem do usuário montada assim:
 
 ```text
 MODO: oficioCompleto
-CONTEXTO: {"entidade_artigo":"A","entidade_nome":"Cooperativa de Pescadores Artesanais e Familiares de Cabo Frio","entidade_sigla":"COOPACAF","municipio":"Cabo Frio","destinatario":"Secretaria Municipal de …","ac":"","modelo_titulo":"Outro pedido"}
+CONTEXTO: {"entidade_artigo":"A","entidade_nome":"Cooperativa de Pescadores Artesanais e Familiares de Cabo Frio","entidade_sigla":"COOPACAF","municipio":"Cabo Frio","destinatario":"Secretaria Municipal de …","ac":"","modelo_titulo":"Outro assunto","assunto":"Solicitação de conserto da rampa do canal."}
 VOCABULÁRIO: Pescarte, PEA Pescarte, Petrobras, IBAMA, UENF, IPEAD, COOPACAF, colônia de pescadores, defeso, seguro-defeso, RGP, Assembleia Geral Ordinária, Grupo de Trabalho, rampa de embarque, Canal do Itajuru, Arraial do Cabo, Armação dos Búzios, Cabo Frio, Campos dos Goytacazes, Carapebus, Macaé, Quissamã, Rio das Ostras, São Francisco de Itabapoana, São João da Barra
 FALA TRANSCRITA:
 """
@@ -338,7 +340,7 @@ Acesso: segurar o logo 2 s + PIN de 4 dígitos (criado no primeiro acesso, guard
 
 - Paleta (verificar contraste e ajustar): mar profundo `#0B3D5C` (fundo de cabeçalho, botões principais), mar `#126E8C`, turquesa `#1FA3A3` (destaques), areia `#F6EEDF` (fundo), branco espuma `#FFFFFF`, texto `#0F1B24`, confirmar `#1B7F3B`, atenção `#B54708`, perigo `#B42318`.
 - Tipografia: Atkinson Hyperlegible; corpo 20 px, títulos 28–34 px, entrelinha 1,5.
-- Pictogramas próprios em SVG, traço grosso, sem texto embutido: plataforma de petróleo (Petrobras), calculadora (contabilidade), microfone (outro pedido), barco (progresso), ✅/✏️ com texto ao lado.
+- Pictogramas próprios em SVG, traço grosso, sem texto embutido: plataforma de petróleo (Petrobras), calculadora (contabilidade), microfone (outro assunto), barco (progresso), ✅/✏️ com texto ao lado.
 - Microfone: círculo de 96 px na zona do polegar; estados **parado** (azul), **ouvindo** (anel pulsando + onda de volume), **pensando** (barquinho balançando). `prefers-reduced-motion` respeitado.
 - `lang="pt-BR"`, `aria-live="polite"` para transcrição e mensagens, foco visível, navegação por teclado, rótulos em todos os botões, nada de informação só por cor.
 - Mensagens de erro sempre faladas e com saída: "tentar de novo" ou "escrever".

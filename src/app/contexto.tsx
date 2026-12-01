@@ -28,7 +28,7 @@ interface Contexto {
   escolherMunicipio: (id: string) => void;
   escolherEntidade: (id: string) => void;
   salvarEntidade: (e: Entidade) => void;
-  comecar: (modeloId: string) => void;
+  comecar: (modeloId: string, jaFalados?: Valores) => void;
   continuarRascunho: () => void;
   descartarRascunho: () => void;
   atualizar: (e: EstadoFluxo) => void;
@@ -76,10 +76,10 @@ export function ProvedorApp({ children, carregando, falha }: { children: ReactNo
 
   const atualizar = useCallback((e: EstadoFluxo) => { setEstado(e); gravarRascunho(e); }, []);
 
-  const comecar = useCallback((modeloId: string) => {
+  const comecar = useCallback((modeloId: string, jaFalados: Valores = {}) => {
     if (!cat || !entidade) return;
     const m = cat.modelos.find((x) => x.id === modeloId)!;
-    const e = iniciar(m, cat, valoresIniciais(m, cat, entidade, hojeIso()), { entidadeId: entidade.id, municipioId: municipio?.id });
+    const e = iniciar(m, cat, { ...valoresIniciais(m, cat, entidade, hojeIso()), ...jaFalados }, { entidadeId: entidade.id, municipioId: municipio?.id });
     apagarRascunho();
     setRascunho(null);
     atualizar(e);

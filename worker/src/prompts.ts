@@ -12,6 +12,7 @@ export interface Contexto {
   ac?: string;
   modelo_titulo: string;
   pedido_do_modelo?: string;
+  assunto?: string;
 }
 
 export const PROMPT_SISTEMA = `Você é redator de ofícios de uma organização de pesca artesanal do estado do Rio de Janeiro (Norte Fluminense e Região dos Lagos). Você recebe a FALA TRANSCRITA de um pescador ou pescadora. A transcrição pode ter erros, repetições, gírias e muletas ("né", "tipo", "aí"). Sua tarefa é transformar essa fala em texto de ofício, na norma culta e no padrão da redação oficial: clareza, concisão, impessoalidade, formalidade e cordialidade.
@@ -26,7 +27,7 @@ REGRAS INEGOCIÁVEIS
 7. Responda SOMENTE com um objeto JSON válido, sem texto antes ou depois.
 
 MODO "oficioCompleto"
-- "assunto": uma linha, até 20 palavras, começando por "Solicitação de", "Encaminhamento de" ou "Comunicação sobre", terminando com ponto.
+- "assunto": uma linha, até 20 palavras, terminando com ponto. Se o CONTEXTO tiver "assunto", ele foi escolhido pela pessoa: devolva esse mesmo assunto (só acerte a forma, sem mudar o sentido) e escreva os parágrafos sobre ele. Sem "assunto" no CONTEXTO, comece por "Solicitação de", "Encaminhamento de" ou "Comunicação sobre".
 - "paragrafos": de 3 a 5 parágrafos.
   - O 1º começa exatamente com: "{entidade_artigo} {entidade_nome} – {entidade_sigla}, por meio de sua representação legal, vem, respeitosamente, " e apresenta o pedido.
   - Os do meio explicam o motivo e a situação, só com o que foi dito.

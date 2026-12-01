@@ -174,3 +174,60 @@ describe('qualquer cooperativa do PEA Pescarte', () => {
     expect(v.ac).toBeUndefined();
   });
 });
+
+describe('Outro assunto: a pessoa escolhe o assunto falando', () => {
+  const livre = cat.modelos.find((m) => m.id === 'livre')!;
+  const coopacaf = ents.entidades.find((e) => e.id === 'coopacaf')!;
+
+  it('cartões: dois exemplos prontos e o Outro assunto', () => {
+    expect(cat.modelos.map((m) => [m.titulo, m.subtitulo])).toEqual([
+      ['Petrobras – reuniões do GT', 'Exemplo pronto'],
+      ['Contabilidade – Assembleias', 'Exemplo pronto'],
+      ['Outro assunto', 'Você fala o assunto'],
+    ]);
+    expect(livre.perguntas[0].id).toBe('assunto');
+  });
+
+  it('entende a fala da tela "Qual ofício?"', async () => {
+    const { escolhaPelaFala } = await import('../fluxo/escolha');
+    const e = (f: string) => { const r = escolhaPelaFala(f, cat.modelos); return r && [r.modelo.id, r.assunto ?? null]; };
+    expect(e('o da petrobras')).toEqual(['petrobras_gt', null]);
+    expect(e('reuniões do GT')).toEqual(['petrobras_gt', null]);
+    expect(e('contabilidade')).toEqual(['contadora_ago', null]);
+    expect(e('outro assunto')).toEqual(['livre', null]);
+    expect(e('outro')).toEqual(['livre', null]);
+    expect(e('quero pedir gelo para a cooperativa')).toEqual(['livre', 'Solicitação de gelo para a cooperativa.']);
+    expect(e('outro assunto, convidar a prefeitura para a feira')).toEqual(['livre', 'Convite à prefeitura para a feira.']);
+    // reunião com outro órgão não é o exemplo da Petrobras
+    expect(e('pedir reunião com a prefeitura')).toEqual(['livre', 'Solicitação de reunião com a prefeitura.']);
+    // outro assunto com a Petrobras também é "Outro assunto"
+    expect(e('pedir patrocínio da petrobras para a festa do pescador')).toEqual(['livre', 'Solicitação de patrocínio da Petrobras para a festa do pescador.']);
+    expect(e('hã')).toBeNull();
+  });
+
+  it('assunto já falado: não pergunta de novo; sem assunto: pergunta primeiro', () => {
+    const base = valoresIniciais(livre, cat, coopacaf, '2026-12-01');
+    expect(iniciar(livre, cat, base).fila[0]).toBe('assunto');
+    const com = iniciar(livre, cat, { ...base, assunto: 'Solicitação de gelo para a cooperativa.' });
+    expect(com.fila[0]).toBe('destino');
+    expect(com.fila).not.toContain('assunto');
+  });
+
+  it('a redação (IA ou local) não troca o assunto escolhido pela pessoa', async () => {
+    const { redigirLocal } = await import('../redacao/redatorLocal');
+    let e = iniciar(livre, cat, valoresIniciais(livre, cat, coopacaf, '2026-12-01'));
+    e = responder(e, 'assunto', 'Convite à prefeitura para a feira do pescado.');
+    e = responder(e, 'destinatario', 'Prefeitura Municipal de Cabo Frio');
+    e = responder(e, 'ac', '');
+    const ctx = { entidade_artigo: 'A', entidade_nome: coopacaf.nome, entidade_sigla: 'COOPACAF', municipio: 'Cabo Frio', modelo_titulo: 'Outro assunto', assunto: 'Convite à prefeitura para a feira do pescado.' };
+    const r = redigirLocal('oficioCompleto', 'a feira vai ser no cais e a gente quer a prefeitura lá', ctx);
+    expect(r.assunto).toBe('Convite à prefeitura para a feira do pescado.');
+    expect(r.paragrafos[0]).toMatch(/vem, respeitosamente, expor o que segue:$/); // convite não é "solicitação"
+    e = responderRelato(e, 'paragrafos', 'x', { ...r, assunto: 'Solicitação de outra coisa.' });
+    expect(e.valores.assunto).toBe('Convite à prefeitura para a feira do pescado.');
+    const dados = montarDados(livre, coopacaf, ents.municipios.find((m) => m.id === 'cabo-frio'), ents.faseAtual, e.valores);
+    const t = textoDoDocx(preencher(ler('public/modelos/oficio_livre.docx'), dados, { titulo: 't', autor: 'a' })).join(' ');
+    expect(t).toContain('Assunto: Convite à prefeitura para a feira do pescado.');
+    expect(t).toContain('Prefeitura Municipal de Cabo Frio');
+  });
+});

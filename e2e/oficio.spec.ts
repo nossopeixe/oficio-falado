@@ -110,14 +110,21 @@ test('Petrobras: número XX, sem nome pré-cadastrado, Word e PDF, e fica em Of�
   await expect(page.getByRole('button', { name: /Ofícios guardados/ })).toContainText('1 neste celular');
 });
 
-test('Outro pedido falado, sem IA: "terminei", silêncio e "finalizei" encerram a fala', async ({ page }) => {
+test('Outro assunto falado, sem IA: "terminei", silêncio e "finalizei" encerram a fala', async ({ page }) => {
   await comecarCom(page);
-  await dizer(page, 'outro pedido');
-  await page.getByRole('button', { name: /diga qual ofício/ }).click();
+  await expect(page.getByRole('button', { name: /Outro assunto/ })).toContainText('Você fala o assunto');
+  await expect(page.getByRole('button', { name: /Petrobras/ })).toContainText('Exemplo pronto');
+  await dizer(page, 'outro assunto');
+  await page.getByRole('button', { name: /fale o assunto/ }).click();
   await page.getByRole('button', { name: /Sim, é esse/ }).click();
 
   // 1) "terminei" no fim encerra e sai do texto; o app ensina a terminar
+  await expect(page.getByRole('heading', { name: 'Qual é o assunto?' })).toBeVisible();
   await expect.poll(() => falado(page)).toContain('Quando acabar, diga: terminei');
+  await dizer(page, 'pedir o conserto da rampa do canal, terminei');
+  await page.getByRole('button', { name: /Tocar para falar|Toque para falar/ }).click();
+  await expect(page.locator('.valor-destaque')).toHaveText('Solicitação do conserto da rampa do canal.');
+  await sim(page);
   await dizer(page, 'secretaria municipal de pesca de cabo frio, terminei');
   await page.getByRole('button', { name: /Tocar para falar|Toque para falar/ }).click();
   await expect(page.locator('.valor-destaque')).toHaveText('Secretaria Municipal de Pesca de Cabo Frio');
@@ -127,7 +134,7 @@ test('Outro pedido falado, sem IA: "terminei", silêncio e "finalizei" encerram 
   await dizer(page, 'não tem');
   await page.getByRole('button', { name: /Tocar para falar|Toque para falar/ }).click();
   await expect(page.getByText('Quando acabar, diga “terminei” ou toque em Terminei')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Conte o que vocês precisam' })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole('heading', { name: 'Conte mais sobre o assunto' })).toBeVisible({ timeout: 10_000 });
 
   // 3) "finalizei" encerra o relato longo sem tocar em nada
   await dizer(page, 'então né a gente quer pedir pra prefeitura arrumar a rampa lá do canal do ita juru que tá toda rachada, finalizei');
@@ -141,6 +148,7 @@ test('Outro pedido falado, sem IA: "terminei", silêncio e "finalizei" encerram 
   const [word] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /Guardar em Word/ }).click()]);
   const texto = textoDocx(await ler(word));
   expect(texto).toContain('Secretaria Municipal de Pesca de Cabo Frio');
+  expect(texto).toContain('Assunto: Solicitação do conserto da rampa do canal.');
   expect(texto).not.toContain('A/C');
   expect(texto).toContain('canal do Itajuru'); // vocabulário corrige "ita juru"
   expect(texto).toContain('Diante do exposto');
@@ -324,4 +332,34 @@ test('Voz neural do servidor: quando ligada, o app toca o áudio do servidor em 
   await expect(page.getByRole('heading', { name: 'De qual município?' })).toBeVisible();
   await expect.poll(() => pedidas.join(' | ')).toContain('De qual município é a cooperativa?');
   expect(await falado(page)).not.toContain('De qual município'); // não usou a voz do celular
+});
+
+test('Fala o assunto direto na tela "Qual ofício?" e manda para a Petrobras (outro assunto, não reuniões)', async ({ page }) => {
+  await comecarCom(page);
+  await dizer(page, 'quero pedir patrocínio para a festa do pescador, terminei');
+  await page.getByRole('button', { name: /fale o assunto/ }).click();
+  await expect(page.locator('.assunto-escolhido')).toHaveText('Assunto: Solicitação de patrocínio para a festa do pescador.');
+  await expect.poll(() => falado(page)).toContain('O assunto é: Solicitação de patrocínio');
+  await page.getByRole('button', { name: /Sim, está certo/ }).click();
+
+  // Não pergunta o assunto de novo: vai direto ao destinatário
+  await expect(page.getByRole('heading', { name: 'Para quem é o ofício?' })).toBeVisible();
+  await dizer(page, 'a petrobras, terminei');
+  await mic(page).click();
+  await expect(page.locator('.valor-destaque')).toHaveText('Petróleo Brasileiro S.A. – PETROBRAS');
+  await sim(page);
+  await dizer(page, 'não tem');
+  await mic(page).click();
+  await expect(page.getByRole('heading', { name: 'Conte mais sobre o assunto' })).toBeVisible({ timeout: 10_000 });
+  await dizer(page, 'a festa é em junho na praia do forte e reúne os pescadores da cidade, finalizei');
+  await mic(page).click();
+  await sim(page);
+  await terminarComuns(page);
+  await page.getByRole('button', { name: /Está tudo certo/ }).click();
+  const [word] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /Guardar em Word/ }).click()]);
+  const texto = textoDocx(await ler(word));
+  expect(texto).toContain('Assunto: Solicitação de patrocínio para a festa do pescador.');
+  expect(texto).toContain('Petróleo Brasileiro S.A. – PETROBRAS');
+  expect(texto).not.toContain('Grupo de Trabalho');
+  expect(texto).toContain('junho');
 });

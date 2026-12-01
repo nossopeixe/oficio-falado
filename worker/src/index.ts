@@ -124,7 +124,7 @@ export async function falarNeural(corpo: unknown, env: Env, cors: Record<string,
     const voz = env.TTS_VOZ ? { voice: env.TTS_VOZ, voice_id: env.TTS_VOZ } : {};
     const bytes = await bytesDoAudio(await env.AI.run(env.TTS_MODELO, { text: texto, language: 'pt-BR', ...voz }));
     if (bytes.byteLength < 100) throw new Error('áudio vazio');
-    const resposta = new Response(bytes, {
+    const resposta = new Response(new Uint8Array(bytes) as unknown as BodyInit, {
       headers: { 'Content-Type': tipoAudio(bytes), 'Cache-Control': 'public, max-age=2592000', ...cors },
     });
     await cache?.put(chaveCache, resposta.clone());

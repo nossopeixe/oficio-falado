@@ -10,6 +10,8 @@ export interface ContextoRedacao {
   ac?: string;
   modelo_titulo: string;
   pedido_do_modelo?: string;
+  /** Assunto escolhido pela pessoa (modo oficioCompleto). */
+  assunto?: string;
 }
 
 export const AVISO_SEM_IA = 'Texto escrito sem revisão automática (sem inteligência artificial).';
@@ -21,13 +23,18 @@ export function redigirLocal(modo: ModoIA, relato: string, ctx: ContextoRedacao)
   if (modo === 'complemento') {
     return { paragrafos: texto ? [texto] : [], resumo_simples: resumo ? `${resumo}.` : '', avisos: [AVISO_SEM_IA], origem: 'local' };
   }
-  const abertura =
-    `${ctx.entidade_artigo} ${ctx.entidade_nome} – ${ctx.entidade_sigla}, por meio de sua representação legal, ` +
-    'vem, respeitosamente, apresentar a seguinte solicitação:';
   const assuntoBase = primeiraFrase(texto, 12);
+  const assunto = ctx.assunto?.trim() || `Solicitação – ${assuntoBase.charAt(0).toLocaleLowerCase('pt-BR') + assuntoBase.slice(1)}.`;
+  const pedido = /^solicita/i.test(assunto);
+  const quem = ctx.entidade_sigla && ctx.entidade_nome ? `${ctx.entidade_nome} – ${ctx.entidade_sigla}` : ctx.entidade_nome || ctx.entidade_sigla;
+  const abertura = `${ctx.entidade_artigo} ${quem}, por meio de sua representação legal, ` +
+    (pedido ? 'vem, respeitosamente, apresentar a seguinte solicitação:' : 'vem, respeitosamente, expor o que segue:');
+  const fecho = pedido
+    ? 'Diante do exposto, solicita-se a apreciação do presente pedido e a adoção das providências cabíveis.'
+    : 'Diante do exposto, coloca-se à disposição para os esclarecimentos que se fizerem necessários.';
   return {
-    assunto: `Solicitação – ${assuntoBase.charAt(0).toLocaleLowerCase('pt-BR') + assuntoBase.slice(1)}.`,
-    paragrafos: [abertura, texto, 'Diante do exposto, solicita-se a apreciação do presente pedido e a adoção das providências cabíveis.'],
+    assunto,
+    paragrafos: [abertura, texto, fecho],
     resumo_simples: resumo ? `${resumo}.` : '',
     avisos: [AVISO_SEM_IA],
     origem: 'local',

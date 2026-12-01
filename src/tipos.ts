@@ -1,6 +1,6 @@
 // Tipos de modelos.json e entidades.json (ver PROMPT_MESTRE.md, seções 3 e 7).
 
-export type NomeNormalizador = 'numero' | 'data' | 'nomeProprio' | 'razaoSocial' | 'orgao' | 'cargo' | 'sigla';
+export type NomeNormalizador = 'numero' | 'data' | 'nomeProprio' | 'razaoSocial' | 'orgao' | 'cargo' | 'sigla' | 'assunto';
 export type ModoIA = 'complemento' | 'oficioCompleto';
 
 interface PerguntaBase {
@@ -28,6 +28,8 @@ export interface PerguntaFalar extends PerguntaBase {
   campo: string;
   normalizar?: NomeNormalizador;
   opcional?: boolean;
+  /** Não pergunta se o valor já veio preenchido (ex.: assunto falado na tela "Qual ofício?"). */
+  pularSePreenchido?: boolean;
 }
 
 export interface PerguntaRelato extends PerguntaBase {
@@ -44,6 +46,8 @@ export interface Modelo {
   arquivo: string;
   icone: 'plataforma' | 'calculadora' | 'microfone' | string;
   titulo: string;
+  /** Linha pequena no cartão (ex.: "Exemplo pronto", "Você fala o assunto"). */
+  subtitulo?: string;
   falaCartao: string;
   pedidoResumo?: string;
   fixos: Record<string, string>;

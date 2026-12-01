@@ -13,8 +13,8 @@ O app já está construído e testado. Para colocá-lo no ar:
    - O caminho é calculado pelo nome do repositório. Para outro caminho, crie a variável `VITE_BASE` (ex.: `/oficios/`).
 
 ## 3. (Opcional) IA e reconhecimento de voz melhorado
-Sem isso o app funciona: os ofícios prontos saem completos e o "Outro pedido" sai com texto simples, marcado para revisão.
-Com isso, o "Outro pedido" é escrito em linguagem formal e a fala longa é transcrita pelo Whisper (erra menos com sotaque e barulho).
+Sem isso o app funciona: os ofícios prontos saem completos e o "Outro assunto" sai com texto simples, marcado para revisão.
+Com isso, o "Outro assunto" é escrito em linguagem formal e a fala longa é transcrita pelo Whisper (erra menos com sotaque e barulho).
 
 1. Crie uma conta grátis na Cloudflare.
 2. `worker/wrangler.toml` já libera `https://nossopeixe.github.io` em `ALLOWED_ORIGIN` (se mudar de conta, troque ali).
@@ -33,7 +33,7 @@ Cota grátis do Workers AI: 10.000 *neurons*/dia (renova às 21h de Brasília). 
 - **COOPACAMP:** no painel, o nome está "Pescadores e Pescadores"; o app usa "Pescadores e Pescadoras" (como no histórico do PGTR). Confirme no cartão CNPJ.
 - **Razão social da COOPACAF:** os ofícios originais alternam "Cooperativa **de** Pescadores" e "Cooperativa **dos** Pescadores". O app usa "de". Confira no cartão CNPJ e ajuste no modo técnico (ou em `public/modelos/entidades.json`).
 - **Número do ofício:** sai como **XX** para preencher à mão. **Quem assina** é perguntado a cada ofício (pode ficar em branco).
-- **Exemplos:** `exemplos/` usa dados fictícios no "Outro pedido" e no parágrafo extra da contabilidade (só gabarito de teste).
+- **Exemplos:** `exemplos/` usa dados fictícios no "Outro assunto" e no parágrafo extra da contabilidade (só gabarito de teste).
 - **Assinatura e LGPD:** ver `GUIA-DE-CAMPO.md` e a tela Privacidade do app.
 
 Mais detalhes técnicos: `README.md`. Especificação: `PROMPT_MESTRE.md`.

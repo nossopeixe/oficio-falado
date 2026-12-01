@@ -12,14 +12,14 @@
 |---|---|---|
 | 1 | Barco grande | Tocar em **Toque para começar** |
 | 2 | Municípios e cooperativas | Tocar no **município** e depois na **cooperativa** (ou falar). Se não estiver na lista: **Outra cooperativa** e falar o nome |
-| 3 | Três desenhos | Tocar no desenho do ofício e depois em **Sim, é esse** |
+| 3 | Três desenhos | Os dois primeiros são **exemplos prontos**. Para qualquer outro assunto: tocar em **Outro assunto** e **falar o assunto** (ex.: "pedir gelo para a cooperativa"), ou já falar o assunto no microfone dessa tela |
 | 4 | Perguntas | Ouvir. Se estiver certo, tocar no **verde** ou dizer **"sim"**. Para mudar, tocar no **branco**. O app pergunta **quem vai assinar** (pode pular) |
 | 5 | Página do ofício | Tocar em **Ouvir o resumo**. Se estiver tudo certo, tocar no **verde** |
 | 6 | Pronto | **Guardar em PDF** (para imprimir) ou **Mandar pelo WhatsApp** |
 
 ## Dicas para falar
 - Falar perto do celular, longe do motor e do vento.
-- No "Outro pedido", contar **o que precisa** e **por quê**.
+- No "Outro assunto", falar o **assunto em poucas palavras** (ex.: "pedir…", "convidar…", "agradecer…") e depois contar **o que precisa** e **por quê**.
 - Para terminar de falar: dizer **"terminei"** ou **"finalizei"**, ou tocar no botão verde **Terminei**.
 - Se o app não entender, ele pergunta de novo. Sempre dá para **Escrever** pelo teclado (o microfone do teclado também funciona).
 

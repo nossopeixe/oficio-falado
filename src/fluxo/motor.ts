@@ -52,10 +52,12 @@ export function iniciar(
     if (p.tipo === 'relatoLivre' && valores[p.campo] === undefined) valores[p.campo] = [];
   }
   // "Está certo?" sem nada para confirmar (ex.: cooperativa sem contabilidade cadastrada): pergunta direto.
-  const fila = todasPerguntas(modelo, cat).flatMap((p) =>
-    p.tipo === 'confirmarValor' && valores[p.campos[0]] === ''
-      ? p.seNao.map((s) => `${p.id}>${s.id}`)
-      : [p.id]);
+  const fila = todasPerguntas(modelo, cat).flatMap((p) => {
+    if (p.tipo === 'confirmarValor' && valores[p.campos[0]] === '') return p.seNao.map((s) => `${p.id}>${s.id}`);
+    // Assunto já falado na tela "Qual ofício?": não pergunta de novo.
+    if (p.tipo === 'falar' && p.pularSePreenchido && typeof valores[p.campo] === 'string' && String(valores[p.campo]).trim()) return [];
+    return [p.id];
+  });
   return {
     modeloId: modelo.id,
     ...origem,
@@ -91,7 +93,8 @@ export function responder(e: EstadoFluxo, campo: string, valor: Valores[string])
 /** Grava o resultado de um relato livre (IA ou local) e avança. */
 export function responderRelato(e: EstadoFluxo, campo: string, relato: string, r: Redacao): EstadoFluxo {
   const valores: Valores = { ...e.valores, [campo]: r.paragrafos };
-  if (r.assunto) valores.assunto = r.assunto;
+  // O assunto escolhido pela pessoa vale; o da redação só entra quando ninguém escolheu.
+  if (r.assunto && !String(e.valores.assunto ?? '').trim()) valores.assunto = r.assunto;
   return {
     ...e,
     valores,

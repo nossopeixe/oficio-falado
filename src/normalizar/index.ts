@@ -1,5 +1,6 @@
 import type { NomeNormalizador } from '../tipos';
 import { data } from './datas';
+import { assunto } from './assunto';
 import { cargo, nomeProprio, orgao, razaoSocial, sigla } from './nomes';
 import { numero } from './numeros';
 import { limparChaves } from './texto';
@@ -8,6 +9,7 @@ export { simNao } from './simNao';
 export { numero, extensoFeminino } from './numeros';
 export { data, dataExtenso, hojeIso, MESES } from './datas';
 export { nomeProprio, razaoSocial, orgao, cargo, sigla, tipoDaEntidade } from './nomes';
+export { assunto } from './assunto';
 export { limparFala, primeiraFrase } from './limparFala';
 export { corrigirVocabulario, VOCABULARIO } from './vocabulario';
 
@@ -32,6 +34,7 @@ export function normalizar(nome: NomeNormalizador | undefined, fala: string): st
     case 'orgao': return orgao(t);
     case 'cargo': return cargo(t);
     case 'sigla': { const s = sigla(t); return s.length >= 2 ? s : null; }
+    case 'assunto': return assunto(t);
     default: return limparChaves(t);
   }
 }

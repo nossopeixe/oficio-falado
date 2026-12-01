@@ -53,6 +53,7 @@ export default function Pergunta() {
           ac: String(dados.ac ?? ''),
           modelo_titulo: modelo.titulo,
           pedido_do_modelo: dados.pedido_resumo ? String(dados.pedido_resumo) : undefined,
+          assunto: dados.assunto ? String(dados.assunto) : undefined,
         };
         return (
           <Relato

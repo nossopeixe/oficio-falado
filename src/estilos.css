@@ -152,6 +152,10 @@ a { color: var(--mar); }
   display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 22px 12px; min-height: 170px; text-align: center;
 }
 .cartao-modelo:active { border-color: var(--turquesa); }
+.cartao-subtitulo { font-weight: 400; font-size: 0.85rem; color: var(--texto-suave); margin-top: -4px; }
+.cartao-outro { border-color: var(--turquesa-escuro); grid-column: 1 / -1; min-height: 140px; }
+.cartao-outro .cartao-subtitulo { color: var(--turquesa-escuro); font-weight: 700; }
+.assunto-escolhido { margin: 4px 0; font-weight: 700; color: var(--texto); }
 .cartao-confirmar { background: var(--espuma); border-radius: var(--raio); box-shadow: var(--sombra); padding: 20px; text-align: center; color: var(--mar-profundo); display: flex; flex-direction: column; align-items: center; gap: 8px; }
 
 /* Números */
