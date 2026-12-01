@@ -1,8 +1,7 @@
-import { useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useApp } from '../app/contexto';
 import { apagarRascunho, guardarNoHistorico } from '../dados/historico';
-import { registrarEmissao } from '../dados/numeracao';
 import { baixar, compartilhar, nomeArquivo } from '../documento/arquivos';
 import { docxParaPdf } from '../documento/pdf';
 import { baixarModelo, MIME_DOCX, preencher } from '../documento/preencherDocx';
@@ -17,29 +16,28 @@ export default function Pronto() {
   const nav = useNavigate();
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [feito, setFeito] = useState<string | null>(null);
-  const registrado = useRef(false);
-  const fala = dados ? `Pronto! O ofício número ${dados.numero} está feito. Escolha como guardar.` : null;
+  const fala = 'Prontinho! O ofício está feito e ficou guardado aqui no celular. Agora escolha como quer salvar. O número do ofício ficou com X X, para você preencher à mão.';
   useFalaAoAbrir(fala);
+
+  // O ofício fica salvo em "Ofícios guardados" assim que fica pronto (dá para baixar de novo depois).
+  useEffect(() => {
+    if (!estado || !modelo || !dados) return;
+    guardarNoHistorico({
+      id: estado.iniciadoEm, quando: new Date().toISOString(), entidadeId: entidade.id, modeloId: modelo.id,
+      titulo: modelo.titulo, destinatario: String(dados.destinatario ?? '').split('\n')[0],
+      numero: String(dados.numero), ano: String(dados.ano), assunto: String(dados.assunto ?? ''), estado,
+    });
+    apagarRascunho();
+  }, [estado, modelo, dados, entidade]);
 
   if (!estado || !modelo || !dados) return <Navigate to="/" replace />;
 
   const meta = { titulo: String(dados.assunto ?? modelo.titulo), autor: entidade.sigla };
-  const nome = nomeArquivo({ numero: String(dados.numero), ano: String(dados.ano), sigla: entidade.sigla, modeloId: modelo.id, destinatario: String(dados.destinatario ?? '') });
+  const nome = nomeArquivo({ data: String(dados.data_iso), sigla: entidade.sigla, modeloId: modelo.id, destinatario: String(dados.destinatario ?? '') });
 
   const obterDocx = async () => {
     if (ultimoDocx.bytes && ultimoDocx.chave === JSON.stringify(dados)) return ultimoDocx.bytes;
     return preencher(await baixarModelo(modelo.arquivo), dados, meta);
-  };
-
-  const registrar = () => {
-    if (registrado.current) return;
-    registrado.current = true;
-    registrarEmissao(entidade, Number(dados.ano), Number(dados.numero));
-    guardarNoHistorico({
-      id: estado.iniciadoEm, quando: new Date().toISOString(), entidadeId: entidade.id, modeloId: modelo.id,
-      numero: String(dados.numero), ano: String(dados.ano), assunto: String(dados.assunto ?? ''), estado,
-    });
-    apagarRascunho();
   };
 
   const acao = async (tipo: 'word' | 'pdf' | 'whatsapp') => {
@@ -47,31 +45,27 @@ export default function Pronto() {
     setFeito(null);
     try {
       const docx = await obterDocx();
+      let msg: string;
       if (tipo === 'word') {
         baixar(new Blob([docx as BlobPart], { type: MIME_DOCX }), `${nome}.docx`);
-        registrar();
-        setFeito('O arquivo Word foi guardado no celular, na pasta Downloads.');
-        void falar('Pronto. O arquivo Word foi guardado no celular, na pasta Downloads.');
+        msg = 'Pronto! O arquivo Word está na pasta Downloads do celular.';
       } else {
         const pdf = await docxParaPdf(docx, meta);
         if (tipo === 'pdf') {
           baixar(pdf, `${nome}.pdf`);
-          registrar();
-          setFeito('O PDF foi guardado no celular, na pasta Downloads. Agora é só imprimir e assinar.');
-          void falar('Pronto. O PDF foi guardado no celular, na pasta Downloads. Agora é só imprimir e assinar.');
+          msg = 'Pronto! O PDF está na pasta Downloads. Agora é só imprimir e assinar.';
         } else {
           const r = await compartilhar(pdf, `${nome}.pdf`, meta.titulo);
-          if (r !== 'cancelado') registrar();
-          const msg = r === 'compartilhado' ? 'Ofício enviado.'
-            : r === 'baixado' ? 'Este celular não abriu o WhatsApp direto. O PDF foi guardado na pasta Downloads: abra o WhatsApp, toque no clipe e escolha o arquivo.'
-            : 'Envio cancelado.';
-          setFeito(msg);
-          void falar(msg);
+          msg = r === 'compartilhado' ? 'Ofício enviado!'
+            : r === 'baixado' ? 'Este celular não abriu o WhatsApp direto. O PDF ficou na pasta Downloads: abra o WhatsApp, toque no clipe e escolha o arquivo.'
+            : 'Tudo bem, o envio foi cancelado.';
         }
       }
+      setFeito(msg);
+      void falar(msg);
     } catch (e) {
       setFeito(`Não deu certo: ${(e as Error).message}`);
-      void falar('Não deu certo. Tente de novo.');
+      void falar('Ih, não deu certo. Vamos tentar de novo?');
     } finally {
       setOcupado(null);
     }
@@ -80,8 +74,9 @@ export default function Pronto() {
   return (
     <main className="tela tela-pronto">
       <Topo voltarPara="/revisao" />
-      <h1 className="pergunta-titulo">Pronto! Ofício nº {String(dados.numero)}/{String(dados.ano)}</h1>
-      {fala && <BotaoOuvir texto={fala} />}
+      <h1 className="pergunta-titulo">Prontinho! Ofício para {String(dados.destinatario ?? '').split('\n')[0] || modelo.titulo}</h1>
+      <BotaoOuvir texto={fala} />
+      <p className="nota centro">O número do ofício sai como <strong>XX</strong> para preencher à mão.</p>
       {ocupado ? <Carregando texto={ocupado} /> : (
         <div className="pilha-botoes">
           <BotaoGrande icone={<Documento tamanho={44} />} sub="para mexer depois" onClick={() => void acao('word')}>Guardar em Word</BotaoGrande>
@@ -101,6 +96,7 @@ export default function Pronto() {
       </section>
 
       <BotaoGrande tom="claro" icone={<Mais tamanho={36} />} onClick={() => { encerrar(); nav('/escolher'); }}>Fazer outro ofício</BotaoGrande>
+      <Link to="/guardados" className="botao botao-link">Ver ofícios guardados</Link>
     </main>
   );
 }

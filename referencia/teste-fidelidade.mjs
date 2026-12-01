@@ -30,8 +30,9 @@ const entidade = {
   municipio: 'Cabo Frio',
   municipio_uf: 'Cabo Frio/RJ',
   cidade: 'Cabo Frio',
-  signatario_nome: 'Miguel Roberto da Silva',
-  signatario_cargo: 'Presidente',
+  // Sem nome pré-cadastrado: quem assina é perguntado a cada ofício (pode ficar em branco).
+  signatario_nome: '',
+  signatario_linha: 'Presidente da Cooperativa de Pescadores Artesanais e Familiares de Cabo Frio (COOPACAF)',
   fase: '4ª Fase',
   ano: '2026',
   data_extenso: '2 de dezembro de 2026',
@@ -40,7 +41,7 @@ const entidade = {
 
 const casos = {
   oficio_petrobras_gt: {
-    ...entidade, numero: '12',
+    ...entidade, numero: 'XX',
     destinatario: 'Petróleo Brasileiro S.A. – PETROBRAS\nÀ Gerência responsável pelo acompanhamento do PEA Pescarte',
     ac: '',
     assunto: 'Solicitação de participação presencial nas reuniões do Grupo de Trabalho – 4ª Fase do PEA Pescarte.',
@@ -48,7 +49,8 @@ const casos = {
     paragrafos_extras: [],
   },
   oficio_contadora_ago: {
-    ...entidade, numero: '13', vocativo: 'Prezados(as),',
+    ...entidade, numero: 'XX', vocativo: 'Prezados(as),',
+    signatario_linha: 'Cooperativa de Pescadores Artesanais e Familiares de Cabo Frio (COOPACAF)', // sem cargo
     destinatario: 'PERES & FERNANDES SOLUÇÕES EMPRESARIAIS LTDA.',
     destinatario_empresa: 'PERES & FERNANDES SOLUÇÕES EMPRESARIAIS LTDA.',
     ac: 'Gizelle Maria Peres Siqueira Fernandes',
@@ -56,7 +58,7 @@ const casos = {
     paragrafos_extras: ['Ressalta-se que muitos cooperados têm dúvidas recorrentes sobre a prestação de contas anual, razão pela qual a presença da contabilidade nas assembleias é considerada essencial pela diretoria.'],
   },
   oficio_livre: {
-    ...entidade, numero: '14',
+    ...entidade, numero: 'XX', signatario_nome: 'Ana dos Santos', signatario_linha: 'Secretária da Cooperativa de Pescadores Artesanais e Familiares de Cabo Frio (COOPACAF)',
     destinatario: 'Secretaria Municipal de Agricultura, Pecuária e Pesca de Cabo Frio',
     ac: 'Secretário(a) Municipal',
     assunto: 'Solicitação de manutenção da rampa de embarque do Canal do Itajuru.',

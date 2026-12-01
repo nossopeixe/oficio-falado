@@ -3,10 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { useApp } from '../app/contexto';
 import { gravar, ler } from '../dados/armazenamento';
 import { apagarHistorico, listarHistorico, type ItemHistorico } from '../dados/historico';
-import { proximoNumero } from '../dados/numeracao';
 import { cnpjValido, mascararCnpj } from '../normalizar/cnpj';
 import { apiUrl, saudeIA } from '../redacao/cliente';
-import type { CatalogoEntidades, Entidade, Signatario } from '../tipos';
+import type { CatalogoEntidades, Entidade } from '../tipos';
 import { falar, preferenciasVoz, vozesPtBr, type PreferenciasVoz } from '../voz/falar';
 import { temWebSpeech, temWhisper } from '../voz/ouvir';
 import { Topo } from '../ui/componentes';
@@ -77,16 +76,13 @@ function SecaoEntidade() {
   const [e, setE] = useState<Entidade>(entidade);
   const [fase, setFase] = useState(ents.faseAtual);
   const [msg, setMsg] = useState('');
-  const ano = new Date().getFullYear();
   const campo = (k: keyof Entidade, rotulo: string, extra?: Partial<React.InputHTMLAttributes<HTMLInputElement>>) => (
     <label>{rotulo}<input value={String(e[k] ?? '')} onChange={(x) => setE({ ...e, [k]: x.target.value })} {...extra} /></label>
   );
-  const setSig = (i: number, s: Partial<Signatario>) => setE({ ...e, signatarios: e.signatarios.map((x, j) => (j === i ? { ...x, ...s } : s.padrao ? { ...x, padrao: false } : x)) });
 
   const salvar = () => {
     if (!cnpjValido(e.cnpj)) return setMsg('CNPJ inválido: confira os números.');
     if (!e.nome.trim() || !e.sigla.trim()) return setMsg('Preencha nome e sigla.');
-    if (!e.signatarios.some((s) => s.nome.trim())) return setMsg('Cadastre ao menos uma pessoa que assina.');
     const novo: CatalogoEntidades = { ...ents, faseAtual: fase, entidadePadrao: e.id, entidades: [...ents.entidades.filter((x) => x.id !== e.id), e] };
     salvarEntidades(novo);
     setMsg('Salvo neste celular.');
@@ -137,24 +133,7 @@ function SecaoEntidade() {
       </div>
       {campo('cidadeDaAssinatura', 'Cidade na linha da data')}
       <label>Fase do PEA Pescarte<input value={fase} onChange={(x) => setFase(x.target.value)} /></label>
-      <label>Último número de ofício usado em {ano}
-        <input type="number" min={0} value={e.ultimoNumeroOficio?.ano === ano ? e.ultimoNumeroOficio.numero : 0}
-          onChange={(x) => setE({ ...e, ultimoNumeroOficio: { ano, numero: Number(x.target.value) } })} />
-      </label>
-      <p className="nota">Próximo ofício neste celular: nº {proximoNumero(e, ano)}/{ano}. A numeração vale para este celular. Se mais de um celular emitir ofícios, combinem quem controla os números.</p>
-
-      <fieldset>
-        <legend>Quem assina</legend>
-        {e.signatarios.map((s, i) => (
-          <div key={i} className="linha-campos">
-            <label>Nome<input value={s.nome} onChange={(x) => setSig(i, { nome: x.target.value })} /></label>
-            <label>Cargo<input value={s.cargo} onChange={(x) => setSig(i, { cargo: x.target.value })} /></label>
-            <label className="caixa"><input type="radio" name="padrao" checked={!!s.padrao} onChange={() => setSig(i, { padrao: true })} /> Padrão</label>
-            <button type="button" className="botao botao-link" onClick={() => setE({ ...e, signatarios: e.signatarios.filter((_, j) => j !== i) })}>Remover</button>
-          </div>
-        ))}
-        <button type="button" className="botao botao-link" onClick={() => setE({ ...e, signatarios: [...e.signatarios, { nome: '', cargo: 'Presidente' }] })}>+ pessoa</button>
-      </fieldset>
+      <p className="nota">O número do ofício sai como XX (preenchido à mão) e o app pergunta quem assina a cada ofício.</p>
 
       <div className="linha-acoes">
         <button type="button" className="botao botao-grande tom-sim" onClick={salvar}><span className="botao-titulo">Salvar</span></button>
@@ -186,7 +165,7 @@ function SecaoVoz() {
         </select>
       </label>
       <label>Velocidade ({pref.velocidade.toFixed(2)})
-        <input type="range" min={0.6} max={1.3} step={0.05} value={pref.velocidade} onChange={(x) => mudar({ velocidade: Number(x.target.value) })} />
+        <input type="range" min={0.6} max={1.5} step={0.05} value={pref.velocidade} onChange={(x) => mudar({ velocidade: Number(x.target.value) })} />
       </label>
       <button type="button" className="botao botao-link" onClick={() => void falar('Olá! Este é o teste da voz do Ofício Falado.')}>Testar a voz</button>
       <label>Microfone (reconhecimento de fala)
@@ -197,7 +176,7 @@ function SecaoVoz() {
           <option value="teclado">Só teclado</option>
         </select>
       </label>
-      <BotaoMicrofone estado={escuta.estado} volume={escuta.volume} rotulo="Testar o microfone"
+      <BotaoMicrofone estado={escuta.estado} volume={escuta.volume} rotulo="Testar o microfone" aoTerminar={() => escuta.parar()}
         aoTocar={() => (escuta.estado === 'ouvindo' ? escuta.parar() : escuta.iniciar('curto', () => undefined))} />
       {escuta.parcial && <p className="transcricao">“{escuta.parcial}”</p>}
       {escuta.erro && <p className="erro">{escuta.erro}</p>}

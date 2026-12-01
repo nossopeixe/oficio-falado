@@ -7,9 +7,16 @@ export interface PreferenciasVoz {
   motorEscuta: 'auto' | 'webspeech' | 'whisper' | 'teclado';
 }
 
-export const preferenciasVoz = (): PreferenciasVoz => ({ velocidade: 0.9, motorEscuta: 'auto', ...ler<Partial<PreferenciasVoz>>('voz', {}) });
+// 1,1× soa natural e ágil; quem quiser mais devagar ajusta no modo técnico.
+export const VELOCIDADE_PADRAO = 1.1;
+export const preferenciasVoz = (): PreferenciasVoz => ({ velocidade: VELOCIDADE_PADRAO, motorEscuta: 'auto', ...ler<Partial<PreferenciasVoz>>('voz', {}) });
 
-const PREFERIDAS = ['google português do brasil', 'luciana', 'francisca', 'thalita', 'maria', 'português (brasil)'];
+// Vozes mais naturais primeiro: neurais da Microsoft (Edge/Windows), Google (Chrome/Android), Apple aprimoradas (iPhone).
+const PREFERIDAS = [
+  'francisca online (natural)', 'thalita online (natural)', 'natural', 'neural',
+  'google português do brasil', 'luciana (aprimorada)', 'luciana (enhanced)', 'luciana (premium)', 'premium', 'aprimorada', 'enhanced',
+  'luciana', 'francisca', 'thalita', 'maria', 'português (brasil)',
+];
 
 const sintese = () => (typeof window !== 'undefined' ? window.speechSynthesis : undefined);
 export const temFala = () => Boolean(sintese());
@@ -70,13 +77,26 @@ export function paraFala(texto: string): string {
     .trim();
 }
 
-/** Divide em frases curtas (o Chrome corta falas longas). */
+/**
+ * Divide o texto em trechos para falar. Junta frases curtas (menos pausas robóticas entre elas)
+ * até ~180 caracteres, porque o Chrome corta falas muito longas. Cada linha é tratada à parte.
+ */
 export function frases(texto: string): string[] {
-  return texto
-    .split(/(?<=[.!?:;])\s+|\n+/)
-    .flatMap((f) => (f.length > 220 ? f.split(/(?<=,)\s+/) : [f]))
-    .map((f) => f.trim())
-    .filter(Boolean);
+  const out: string[] = [];
+  for (const linha of texto.split(/\n+/)) {
+    const partes = linha
+      .split(/(?<=[.!?:;])\s+/)
+      .flatMap((f) => (f.length > 220 ? f.split(/(?<=,)\s+/) : [f]))
+      .map((f) => f.trim())
+      .filter(Boolean);
+    let atual = '';
+    for (const f of partes) {
+      if (atual && `${atual} ${f}`.length > 180) { out.push(atual); atual = f; }
+      else atual = atual ? `${atual} ${f}` : f;
+    }
+    if (atual) out.push(atual);
+  }
+  return out;
 }
 
 let geracao = 0;

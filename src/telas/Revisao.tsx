@@ -14,11 +14,12 @@ export const ultimoDocx: { bytes: Uint8Array | null; chave: string } = { bytes: 
 
 function resumoDe(dados: Valores, resumos: string[]): string {
   const destino = String(dados.destinatario ?? '').split('\n')[0];
+  const quem = [dados.signatario_nome, dados.signatario_cargo].filter(Boolean).join(', ');
   const partes = [
-    `Ofício número ${dados.numero} de ${dados.ano}, para ${destino}.`,
+    `Ofício para ${destino}.`,
     dados.assunto ? `Assunto: ${dados.assunto}` : '',
     ...resumos,
-    `Quem assina: ${dados.signatario_nome}, ${dados.signatario_cargo}.`,
+    quem ? `Quem assina: ${quem}.` : 'O nome de quem assina ficou em branco, para escrever à mão.',
   ];
   return partes.filter(Boolean).join(' ');
 }
@@ -27,7 +28,7 @@ function valorMostrado(p: Pergunta, dados: Valores): string {
   switch (p.tipo) {
     case 'confirmarValor': return interpolar(p.texto, dados).replace(/\n/g, ' · ');
     case 'escolher': return String(dados[p.campo]);
-    case 'falar': return String(dados[p.campo] || '—');
+    case 'falar': return String(dados[p.campo] || 'Em branco');
     case 'relatoLivre': {
       const v = dados[p.campo];
       return Array.isArray(v) && v.length ? `${v.length} parágrafo(s)` : 'Nada acrescentado';
@@ -82,7 +83,7 @@ export default function Revisao() {
   const resumos = useMemo(() => Object.values(estado?.redacoes ?? {}).map((r) => r.resumo_simples).filter(Boolean), [estado]);
   const avisos = useMemo(() => Object.values(estado?.redacoes ?? {}).flatMap((r) => r.avisos), [estado]);
   const textoFalado = dados ? resumoDe(dados, resumos) + (avisos.length ? ' Atenção: peça para alguém da diretoria ler este ofício antes de enviar.' : '') : '';
-  useFalaAoAbrir(docx && !mudando ? `Veja como ficou o ofício. ${textoFalado} Se estiver tudo certo, toque no botão verde.` : null);
+  useFalaAoAbrir(docx && !mudando ? `Pronto, montei o ofício. ${textoFalado} Se estiver tudo certo, toque no botão verde.` : null);
 
   if (!estado || !modelo || !dados) return <Navigate to="/escolher" replace />;
 

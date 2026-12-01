@@ -6,12 +6,13 @@ import { caminhoAtual, terminou } from '../fluxo/motor';
 import { desbloquearAudio, falar, pararFala } from '../voz/falar';
 import { temGravacao, temWebSpeech } from '../voz/ouvir';
 import { Barco, Mais, Microfone } from '../ui/Icones';
-import { AltoFalante, Pular } from '../ui/Icones';
+import { AltoFalante, Documento, Pular } from '../ui/Icones';
 import { BotaoGrande, liberarAudio } from '../ui/componentes';
+import { listarHistorico } from '../dados/historico';
 
 const APRESENTACAO =
-  'Olá! Este aplicativo escreve ofícios para a sua cooperativa. Você fala, eu escrevo. ' +
-  'Vou pedir para usar o microfone. Toque em permitir.';
+  'Oi! Eu vou te ajudar a fazer o ofício da cooperativa. Você fala, e eu escrevo. ' +
+  'Agora vou pedir para usar o microfone, tá? É só tocar em permitir.';
 
 async function pedirMicrofone(): Promise<boolean> {
   if (!navigator.mediaDevices?.getUserMedia) return false;
@@ -38,7 +39,7 @@ export default function Abertura() {
       await falar(APRESENTACAO);
       const ok = await pedirMicrofone();
       if (!ok) {
-        await falar('O microfone ficou bloqueado. Sem problema: você pode tocar nos botões ou usar o microfone do teclado.');
+        await falar('O microfone ficou bloqueado. Sem problema: dá para tocar nos botões ou usar o microfone do teclado.');
       }
     }
     nav(destino);
@@ -83,6 +84,12 @@ export default function Abertura() {
       ) : (
         <BotaoGrande icone={<Microfone tamanho={48} />} sub="O aplicativo vai falar com você" onClick={() => void comecar('/escolher')}>
           Toque para começar
+        </BotaoGrande>
+      )}
+
+      {listarHistorico().length > 0 && (
+        <BotaoGrande tom="claro" icone={<Documento tamanho={40} />} sub={`${listarHistorico().length} neste celular`} onClick={() => { liberarAudio(); nav('/guardados'); }}>
+          Ofícios guardados
         </BotaoGrande>
       )}
 

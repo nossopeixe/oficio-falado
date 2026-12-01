@@ -28,7 +28,7 @@ Cota grátis do Workers AI: 10.000 *neurons*/dia (renova às 21h de Brasília). 
 
 ## 4. Conferir antes de usar com os pescadores
 - **Razão social:** os ofícios originais alternam "Cooperativa **de** Pescadores" e "Cooperativa **dos** Pescadores". O app usa "de". Confira no cartão CNPJ e ajuste no modo técnico (ou em `public/modelos/entidades.json`).
-- **Numeração:** começa em 13/2026; o próximo ofício sai como 14/2026.
+- **Número do ofício:** sai como **XX** para preencher à mão. **Quem assina** é perguntado a cada ofício (pode ficar em branco).
 - **Exemplos:** `exemplos/` usa dados fictícios no "Outro pedido" e no parágrafo extra da contabilidade (só gabarito de teste).
 - **Assinatura e LGPD:** ver `GUIA-DE-CAMPO.md` e a tela Privacidade do app.
 

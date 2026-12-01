@@ -1,6 +1,14 @@
 // Escuta (STT). PROMPT_MESTRE, seção 6.2.
 // Dois motores: Web Speech API (palavras ao vivo) e Whisper no Worker (gravação + envio).
+//
+// Como a fala termina (qualquer um destes):
+//  1. a pessoa diz "terminei", "finalizei", "acabei", "é só isso"… (o comando é tirado do texto);
+//  2. a pessoa toca no botão "Terminei" (ou no microfone);
+//  3. silêncio depois de ter falado (curto: 3,5 s; longo: 12 s) ou tempo máximo (curto: 40 s; longo: 3 min);
+//  4. em respostas de sim/não e números, assim que a resposta é reconhecida (opção pararSe).
+// Se o navegador não confirmar o fim em 1,5 s, o app encerra sozinho com o que já ouviu.
 import { apiUrl, transcrever } from '../redacao/cliente';
+import { juntarResultados, semComandoFim, temComandoFim } from './comandos';
 import { pararFala, preferenciasVoz } from './falar';
 
 export type ModoEscuta = 'curto' | 'longo';
@@ -11,7 +19,9 @@ export interface OpcoesEscuta {
   aoParcial?: (texto: string) => void;
   aoVolume?: (nivel: number) => void; // 0..1 (só no Whisper)
   aoFim: (texto: string) => void;
-  aoErro: (mensagem: string) => void;
+  aoErro: (codigo: string) => void;
+  /** Encerra assim que o texto parcial já responde à pergunta (ex.: "sim", "três"). */
+  pararSe?: (texto: string) => boolean;
 }
 
 export interface Escuta {
@@ -20,10 +30,11 @@ export interface Escuta {
   cancelar: () => void;
 }
 
+type Resultado = { isFinal: boolean; 0: { transcript: string } };
 type Reconhecedor = {
   lang: string; interimResults: boolean; continuous: boolean; maxAlternatives: number;
   start: () => void; stop: () => void; abort: () => void;
-  onresult: ((e: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null;
+  onresult: ((e: { resultIndex: number; results: ArrayLike<Resultado> }) => void) | null;
   onerror: ((e: { error: string }) => void) | null;
   onend: (() => void) | null;
 };
@@ -60,6 +71,13 @@ const MENSAGENS: Record<string, string> = {
 };
 export const mensagemErro = (codigo: string) => MENSAGENS[codigo] ?? MENSAGENS.padrao;
 
+export const TEMPOS = {
+  silencio: { curto: 3500, longo: 12000 },
+  maximo: { curto: 40_000, longo: 3 * 60_000 },
+  confirmarFim: 1500, // espera pelo onend do navegador depois de pedir para parar
+  comandoParcial: 700, // "terminei" ainda não confirmado pelo navegador: espera um pouco antes de encerrar
+};
+
 export function ouvir(opcoes: OpcoesEscuta): Escuta {
   pararFala(); // nunca transcrever a própria voz do app
   // Cada escuta termina uma única vez (fim OU erro).
@@ -78,46 +96,104 @@ export function ouvir(opcoes: OpcoesEscuta): Escuta {
 
 function ouvirWebSpeech(op: OpcoesEscuta): Escuta {
   const Ctor = construtorWebSpeech()!;
-  let finais = '';
+  let anteriores = ''; // texto já fechado de sessões anteriores (o Android encerra e reabrimos)
+  let sessao = '';
   let parcial = '';
-  let encerrado = false;
+  let encerrando = false;
   let cancelado = false;
-  let rec: Reconhecedor;
+  let concluido = false;
+  let falou = false;
+  let rec: Reconhecedor | null = null;
+  const timers = new Set<number>();
+  let silencio: number | undefined;
+  let comando: number | undefined;
+
+  const agendar = (fn: () => void, ms: number) => {
+    const id = window.setTimeout(() => { timers.delete(id); fn(); }, ms);
+    timers.add(id);
+    return id;
+  };
+  const limparTimers = () => { timers.forEach(clearTimeout); timers.clear(); };
+  const textoAtual = () => [anteriores, sessao, parcial].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+
+  const concluir = () => {
+    if (concluido || cancelado) return;
+    concluido = true;
+    limparTimers();
+    const texto = semComandoFim(textoAtual());
+    if (texto) op.aoFim(texto);
+    else op.aoErro('no-speech');
+  };
+
+  /** Pede ao navegador para parar e garante o fim mesmo se ele não responder. */
+  const encerrar = () => {
+    if (encerrando) return;
+    encerrando = true;
+    try { rec?.stop(); } catch { /* já parado */ }
+    agendar(() => { try { rec?.abort(); } catch { /* já parado */ } concluir(); }, TEMPOS.confirmarFim);
+  };
+
+  const reiniciarSilencio = () => {
+    if (silencio) { clearTimeout(silencio); timers.delete(silencio); }
+    if (falou) silencio = agendar(encerrar, TEMPOS.silencio[op.modo]);
+  };
 
   const iniciar = () => {
-    rec = new Ctor();
-    rec.lang = 'pt-BR';
-    rec.interimResults = true;
-    rec.maxAlternatives = 1;
-    rec.continuous = op.modo === 'longo';
-    rec.onresult = (e) => {
+    const r = new Ctor();
+    rec = r;
+    r.lang = 'pt-BR';
+    r.interimResults = true;
+    r.maxAlternatives = 1;
+    // Sempre contínuo: o fim automático do navegador corta quem fala devagar ou faz pausas.
+    r.continuous = true;
+    r.onresult = (e) => {
+      const finais: string[] = [];
       parcial = '';
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        const r = e.results[i];
-        if (r.isFinal) finais = `${finais} ${r[0].transcript}`.trim();
-        else parcial += r[0].transcript;
+      for (let i = 0; i < e.results.length; i++) {
+        const res = e.results[i];
+        if (res.isFinal) finais.push(res[0].transcript);
+        else parcial += ` ${res[0].transcript}`;
       }
-      op.aoParcial?.(`${finais} ${parcial}`.trim());
-    };
-    rec.onerror = (e) => {
-      if (e.error === 'no-speech' && op.modo === 'longo') return; // pausa longa: o onend reinicia
-      if (e.error === 'aborted') return;
-      encerrado = true;
-      if (!cancelado) op.aoErro(e.error);
-    };
-    rec.onend = () => {
-      // No modo longo o Android encerra sozinho após pausas: reinicia até a pessoa tocar "Terminei".
-      if (!encerrado && op.modo === 'longo') {
-        try { iniciar(); return; } catch { /* segue para o fim */ }
+      sessao = juntarResultados(finais);
+      parcial = parcial.trim();
+      const texto = textoAtual();
+      if (!texto) return;
+      falou = true;
+      op.aoParcial?.(semComandoFim(texto));
+      reiniciarSilencio();
+      if (op.pararSe?.(texto)) { encerrar(); return; }
+      if (comando) { clearTimeout(comando); timers.delete(comando); comando = undefined; }
+      if (temComandoFim(texto)) {
+        // Comando já confirmado (resultado final): encerra na hora; se ainda é parcial, espera um instante.
+        if (!parcial) encerrar();
+        else comando = agendar(() => { if (temComandoFim(textoAtual())) encerrar(); }, TEMPOS.comandoParcial);
       }
-      if (cancelado) return;
-      encerrado = true;
-      const texto = `${finais} ${parcial}`.trim();
-      // Sem texto: avisa (o embrulho em ouvir() garante uma única chamada, mesmo se o onerror já avisou).
-      if (texto) op.aoFim(texto);
-      else op.aoErro('no-speech');
     };
-    rec.start();
+    r.onerror = (e) => {
+      if (e.error === 'no-speech' || e.error === 'aborted') return; // pausa: o onend reabre
+      if (['not-allowed', 'service-not-allowed', 'audio-capture', 'network'].includes(e.error)) {
+        encerrando = true;
+        limparTimers();
+        if (!cancelado && !concluido) {
+          concluido = true;
+          // Se já tinha ouvido algo, aproveita o texto em vez de jogar fora.
+          const texto = semComandoFim(textoAtual());
+          if (texto) op.aoFim(texto); else op.aoErro(e.error);
+        }
+      }
+    };
+    r.onend = () => {
+      if (cancelado || concluido) return;
+      if (!encerrando) {
+        // O navegador encerrou sozinho (pausa longa no Android): guarda o texto e reabre.
+        anteriores = [anteriores, sessao, parcial].filter(Boolean).join(' ').trim();
+        sessao = '';
+        parcial = '';
+        try { iniciar(); return; } catch { /* não reabriu: conclui com o que tem */ }
+      }
+      concluir();
+    };
+    r.start();
   };
 
   try {
@@ -125,15 +201,19 @@ function ouvirWebSpeech(op: OpcoesEscuta): Escuta {
   } catch {
     setTimeout(() => op.aoErro('padrao'), 0);
   }
+  agendar(encerrar, TEMPOS.maximo[op.modo]);
+
   return {
     motor: 'webspeech',
-    parar: () => { encerrado = true; try { rec.stop(); } catch { /* já parou */ } },
-    cancelar: () => { cancelado = true; encerrado = true; try { rec.abort(); } catch { /* já parou */ } },
+    parar: encerrar,
+    cancelar: () => {
+      cancelado = true;
+      encerrando = true;
+      limparTimers();
+      try { rec?.abort(); } catch { /* já parado */ }
+    },
   };
 }
-
-const MAX_LONGO_MS = 3 * 60 * 1000;
-const MAX_CURTO_MS = 20 * 1000;
 
 function tipoGravacao(): string | undefined {
   const opcoes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
@@ -180,7 +260,7 @@ function ouvirWhisper(op: OpcoesEscuta): Escuta {
       if (audio.size < 2000) { op.aoErro('no-speech'); return; }
       op.aoParcial?.('…');
       try {
-        const texto = await transcrever(audio);
+        const texto = semComandoFim(await transcrever(audio)); // tira "terminei" dito no fim
         if (texto) op.aoFim(texto); else op.aoErro('no-speech');
       } catch (e) {
         op.aoErro((e as Error).message === 'cota' ? 'cota' : navigator.onLine === false ? 'network' : 'padrao');
@@ -188,7 +268,7 @@ function ouvirWhisper(op: OpcoesEscuta): Escuta {
     };
     gravador.start(1000);
 
-    // Volume (para a pessoa ver que está sendo ouvida) e fim automático por silêncio no modo curto.
+    // Volume (para a pessoa ver que está sendo ouvida) e fim automático por silêncio.
     try {
       ctx = new AudioContext();
       const analisador = ctx.createAnalyser();
@@ -206,13 +286,13 @@ function ouvirWhisper(op: OpcoesEscuta): Escuta {
         op.aoVolume?.(nivel);
         const agora = performance.now();
         if (nivel > 0.12) { falou = true; silencioDesde = agora; }
-        if (op.modo === 'curto' && falou && agora - silencioDesde > 2500) { parar(); return; }
+        if (falou && agora - silencioDesde > TEMPOS.silencio[op.modo]) { parar(); return; }
         requestAnimationFrame(medir);
       };
       requestAnimationFrame(medir);
     } catch { /* sem Web Audio: segue sem medidor */ }
 
-    timers.push(window.setTimeout(parar, op.modo === 'longo' ? MAX_LONGO_MS : MAX_CURTO_MS));
+    timers.push(window.setTimeout(parar, TEMPOS.maximo[op.modo]));
   })();
 
   return {

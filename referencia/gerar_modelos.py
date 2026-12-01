@@ -1,7 +1,7 @@
 """Gera os modelos .docx (docxtemplater) a partir do pacote original do ofício,
 preservando styles/settings/tema e reproduzindo a formatação do documento:
 A4, margens 2,5/3,0 cm, Arial; cabeçalho 12 pt negrito; corpo 11 pt justificado.
-Uso: python3 -I build_templates.py <docx_base> <pasta_saida>
+Uso: python3 -I referencia/gerar_modelos.py referencia/originais/Oficio_n_12-2026_Petrobras.docx public/modelos
 """
 import sys, zipfile, os
 from xml.sax.saxutils import escape
@@ -85,7 +85,8 @@ def fechamento():
         para([run('Atenciosamente,')], keep_next=True),
         para([run('_______________________________________', sz=H)], jc='center', before=360, keep_next=True, sz=H),
         para([run('{signatario_nome}', sz=H)], jc='center', after=0, line=240, keep_next=True, sz=H),
-        para([run('{signatario_cargo} {entidade_prep} {entidade_nome} ({entidade_sigla})', sz=H)],
+        # Linha do cargo montada pelo app: "Presidente da Cooperativa … (SIGLA)" ou só "Cooperativa … (SIGLA)"
+        para([run('{signatario_linha}', sz=H)],
              jc='center', after=0, line=240, keep_next=True, sz=H),
         para([run('{cidade}, {data_extenso}', sz=H)], jc='center', after=0, line=240, sz=H),
     ]

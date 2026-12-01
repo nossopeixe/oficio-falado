@@ -11,6 +11,7 @@ import type { ContextoRedacao } from '../redacao/redatorLocal';
 import type {
   PerguntaConfirmar, PerguntaEscolher, PerguntaFalar, PerguntaRelato, Redacao, Valores,
 } from '../tipos';
+import { INSTRUCAO_FIM } from '../voz/comandos';
 import { falar, frases } from '../voz/falar';
 import { Pular, Teclado } from '../ui/Icones';
 import { Aviso, BotaoGrande, BotaoOuvir, Carregando, Progresso, Topo, useFalaAoAbrir } from '../ui/componentes';
@@ -108,13 +109,14 @@ function Escolher({ p, dados, atual, aoEscolher }: { p: PerguntaEscolher; dados:
         estado={escuta.estado}
         volume={escuta.volume}
         rotulo="Ou toque e fale o número"
+        aoTerminar={() => escuta.parar()}
         aoTocar={() => {
           if (escuta.estado === 'ouvindo') { escuta.parar(); return; }
           escuta.iniciar('curto', (t) => {
             const n = numero(t);
             if (n !== null && p.opcoes.includes(n)) aoEscolher(n);
-            else void falar('Não entendi. Toque no número.');
-          });
+            else void falar('Desculpa, não entendi. Pode tocar no número?');
+          }, undefined, (t) => { const n = numero(t); return n !== null && p.opcoes.includes(n); });
         }}
       />
       {escuta.erro && <p className="erro" role="alert">{escuta.erro}</p>}
@@ -124,7 +126,7 @@ function Escolher({ p, dados, atual, aoEscolher }: { p: PerguntaEscolher; dados:
 
 // ——— falar ———
 function Falar({ p, dados, aoResponder }: { p: PerguntaFalar; dados: Valores; aoResponder: (v: string) => void }) {
-  const fala = interpolar(p.fala, dados);
+  const fala = `${interpolar(p.fala, dados)} ${INSTRUCAO_FIM}`;
   const escuta = useEscuta();
   const [entendido, setEntendido] = useState<string | null>(null);
   const [teclado, setTeclado] = useState(false);
@@ -135,23 +137,23 @@ function Falar({ p, dados, aoResponder }: { p: PerguntaFalar; dados: Valores; ao
 
   const tratar = (t: string) => {
     if (p.opcional && eVazio(t)) {
-      void falar('Tudo bem, fica sem.');
+      void falar('Tudo bem, fica em branco.');
       aoResponder('');
       return;
     }
     const v = normalizar(p.normalizar, t);
-    if (!v) { void falar('Não entendi. Vamos tentar de novo?'); return; }
+    if (!v) { void falar('Desculpa, não entendi. Vamos tentar de novo?'); return; }
     setTeclado(false);
     setEntendido(v);
-    void falar(`Entendi: ${mostrar(v)}. Está certo?`);
+    void falar(`Anotei: ${mostrar(v)}. Está certo?`);
   };
 
   if (entendido !== null) {
     return (
       <>
-        <p className="rotulo-pequeno">Entendi:</p>
+        <p className="rotulo-pequeno">Anotei:</p>
         <div className="valor-destaque">{mostrar(entendido)}</div>
-        <BotaoOuvir texto={`Entendi: ${mostrar(entendido)}. Está certo?`} />
+        <BotaoOuvir texto={`Anotei: ${mostrar(entendido)}. Está certo?`} />
         <RespostaSimNao aoSim={() => aoResponder(entendido)} aoNao={() => setEntendido(null)} nao="Não, falar de novo" />
         <button type="button" className="botao botao-link" onClick={() => { setEntendido(null); setTeclado(true); setDigitado(mostrar(entendido)); }}>
           <Teclado tamanho={28} /> Escrever
@@ -175,6 +177,7 @@ function Falar({ p, dados, aoResponder }: { p: PerguntaFalar; dados: Valores; ao
           <BotaoMicrofone
             estado={escuta.estado}
             volume={escuta.volume}
+            aoTerminar={() => escuta.parar()}
             aoTocar={() => (escuta.estado === 'ouvindo' ? escuta.parar() : escuta.iniciar('curto', tratar, () => setTeclado(true)))}
           />
           {escuta.parcial && <p className="transcricao" aria-live="polite">“{escuta.parcial}”</p>}
@@ -185,7 +188,7 @@ function Falar({ p, dados, aoResponder }: { p: PerguntaFalar; dados: Valores; ao
         </>
       )}
       {p.opcional && (
-        <BotaoGrande tom="claro" icone={<Pular tamanho={36} />} onClick={() => aoResponder('')}>Não tem — pular</BotaoGrande>
+        <BotaoGrande tom="claro" icone={<Pular tamanho={36} />} onClick={() => { escuta.cancelar(); aoResponder(''); }}>Pular (fica em branco)</BotaoGrande>
       )}
     </>
   );
@@ -199,7 +202,8 @@ function Relato({ p, contexto, aoConcluir, aoPular }: {
   const [fase, setFase] = useState<'ouvir' | 'escrevendo' | 'confirmar' | 'teclado'>('ouvir');
   const [relato, setRelato] = useState('');
   const [redacao, setRedacao] = useState<Redacao | null>(null);
-  useFalaAoAbrir(fase === 'ouvir' ? p.fala : null);
+  const falaPergunta = `${p.fala} ${INSTRUCAO_FIM}`;
+  useFalaAoAbrir(fase === 'ouvir' ? falaPergunta : null);
 
   const escrever = async (texto: string) => {
     setRelato(texto);
@@ -208,7 +212,7 @@ function Relato({ p, contexto, aoConcluir, aoPular }: {
     setRedacao(r);
     setFase('confirmar');
     const aviso = r.avisos.length ? ' Atenção: peça para alguém da diretoria ler este ofício antes de enviar.' : '';
-    void falar(`Entendi assim: ${r.resumo_simples || 'o texto foi escrito.'}${aviso} É isso que vocês querem dizer?`);
+    void falar(`Entendi assim: ${r.resumo_simples || 'escrevi o texto.'}${aviso} É isso mesmo?`);
   };
 
   if (fase === 'escrevendo') return <Carregando texto="Escrevendo o ofício…" />;
@@ -238,7 +242,7 @@ function Relato({ p, contexto, aoConcluir, aoPular }: {
   return (
     <>
       <h1 className="pergunta-titulo">{p.texto}</h1>
-      <BotaoOuvir texto={p.fala} />
+      <BotaoOuvir texto={falaPergunta} />
       {fase === 'teclado' ? (
         <form className="formulario-teclado" onSubmit={(e) => { e.preventDefault(); if (relato.trim()) void escrever(relato); }}>
           <label htmlFor={`relato-${p.id}`}>Escreva aqui (ou toque no microfone do teclado para falar)</label>
@@ -247,16 +251,13 @@ function Relato({ p, contexto, aoConcluir, aoPular }: {
         </form>
       ) : (
         <>
+          {escuta.estado === 'ouvindo' && <p className="relogio" aria-live="off">{formatarTempo(escuta.segundos)} de 3:00</p>}
           <BotaoMicrofone
             estado={escuta.estado}
             volume={escuta.volume}
-            rotulo={escuta.estado === 'ouvindo' ? 'Terminei' : 'Toque para falar'}
+            aoTerminar={() => escuta.parar()}
             aoTocar={() => (escuta.estado === 'ouvindo' ? escuta.parar() : escuta.iniciar('longo', (t) => void escrever(t), () => setFase('teclado')))}
           />
-          {escuta.estado === 'ouvindo' && <p className="relogio" aria-live="off">{formatarTempo(escuta.segundos)} de 3:00</p>}
-          {escuta.estado === 'ouvindo' && (
-            <BotaoGrande tom="sim" onClick={() => escuta.parar()}>Terminei</BotaoGrande>
-          )}
           {escuta.parcial && escuta.parcial !== '…' && <p className="transcricao" aria-live="polite">“{escuta.parcial}”</p>}
           {escuta.erro && <p className="erro" role="alert">{escuta.erro}</p>}
           <button type="button" className="botao botao-link" onClick={() => { escuta.cancelar(); setFase('teclado'); }}>

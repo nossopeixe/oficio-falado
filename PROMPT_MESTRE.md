@@ -27,12 +27,13 @@ Trabalhe em marcos (seção 17). Ao fim de cada marco: testes passando, `npm run
 
 1. **A voz vem primeiro.** Toda tela fala sozinha ao abrir e tem botão grande "🔊 Ouvir de novo". Toda resposta pode ser dada falando **ou** tocando. Digitar é só plano B (e no modo técnico).
 2. **Uma coisa por tela.** Uma pergunta, um pictograma, no máximo 8 palavras de texto na tela.
-3. **Confirmar em vez de perguntar.** Sempre que houver um valor provável (número do ofício, data, quem assina, destinatário de um modelo), o app **lê o valor e pergunta "Está certo?"** — sim/não. Só pede fala livre quando não há como adivinhar.
+3. **Confirmar em vez de perguntar.** Sempre que houver um valor provável (data, destinatário de um modelo), o app **lê o valor e pergunta "Está certo?"** — sim/não. Só pede fala livre quando não há como adivinhar.
 4. **Nunca inventar.** Nem o app nem a IA podem acrescentar fato, número, data, nome ou lei que a pessoa não disse. Na dúvida, deixa de fora e avisa.
 5. **Funciona sem IA.** Sem o Worker configurado (ou sem internet), os modelos prontos funcionam 100%; o "Outro pedido" usa um redator simples local e marca o texto para revisão.
 6. **Os modelos Word mandam.** O `.docx` preenchido é a fonte única: o PDF é gerado **a partir do .docx preenchido** (seção 11). Se alguém editar o modelo no Word, Word e PDF mudam juntos.
 7. **Custo zero e sem servidor de dados.** Nada de banco de dados nem login. Os ofícios ficam só no celular (histórico local, apagável).
 8. **Acessibilidade WCAG 2.2 AA**, alvo de toque ≥ 56 px, contraste ≥ 4,5:1 (texto grande ≥ 3:1), sem depender só de cor.
+9. **Qualquer pessoa pode fazer o ofício.** Nenhum nome vem pré-cadastrado: o app pergunta quem assina e o cargo (os dois podem ficar em branco para escrever à mão). O **número do ofício sai como XX** para a diretoria preencher à mão.
 
 ---
 
@@ -67,7 +68,7 @@ Ajustes feitos em relação aos originais (manter): bloco do destinatário alinh
 
 | Tag | Origem | Exemplo |
 |---|---|---|
-| `{numero}` `{ano}` | numeração (seção 12.3) | `14`, `2026` |
+| `{numero}` `{ano}` | fixo `XX` (preenchido à mão) e ano corrente | `XX`, `2026` |
 | `{entidade_nome}` `{entidade_nome_maiusculo}` `{entidade_sigla}` `{entidade_tipo}` `{entidade_artigo}` `{entidade_prep}` `{entidade_cnpj}` `{entidade_endereco}` | `entidades.json` | `Cooperativa de…`, `COOPACAF`, `Cooperativa`, `A`, `da` |
 | `{municipio}` `{municipio_uf}` `{cidade}` | `entidades.json` | `Cabo Frio`, `Cabo Frio/RJ` |
 | `{fase}` | `entidades.json › faseAtual` | `4ª Fase` |
@@ -78,7 +79,8 @@ Ajustes feitos em relação aos originais (manter): bloco do destinatário alinh
 | `{destinatario_empresa}` | modelo contabilidade | |
 | `{#paragrafos_extras}{.}{/paragrafos_extras}` | complemento falado (lista de parágrafos; some se vazia) | |
 | `{#paragrafos}{.}{/paragrafos}` | corpo do "Outro pedido" | |
-| `{signatario_nome}` `{signatario_cargo}` | `entidades.json` ou resposta | `Miguel Roberto da Silva`, `Presidente` |
+| `{signatario_nome}` | resposta (opcional; vazio = linha em branco para escrever à mão) | `Ana dos Santos` |
+| `{signatario_linha}` | derivado do cargo: "Presidente da Cooperativa … (SIGLA)"; sem cargo, só "Cooperativa … (SIGLA)" | |
 | `{data_extenso}` | derivado de `data_iso` | `2 de dezembro de 2026` |
 
 Opções obrigatórias do docxtemplater: `paragraphLoop: true`, `linebreaks: true`, `nullGetter` que **lança erro** com o nome da tag (nenhum ofício pode sair com campo vazio ou "undefined").
@@ -127,7 +129,8 @@ Progresso sempre visível como um **barquinho** andando numa linha com boias (um
 
 ### Tela 0 — Abertura
 - Logo + um botão enorme **"Toque para começar"** (desbloqueia áudio no iOS/Android e pede o microfone).
-- Fala: *"Olá! Este aplicativo escreve ofícios para a sua cooperativa. Você fala, eu escrevo. Toque no botão grande para começar."*
+- Fala (tom de conversa, frases curtas): *"Oi! Eu vou te ajudar a fazer o ofício da cooperativa. Você fala, e eu escrevo."*
+- Botão **"Ofícios guardados"** (com a quantidade) quando houver ofícios salvos no celular.
 - Na primeira vez, antes de pedir o microfone: *"Vou pedir para usar o microfone. Toque em permitir."* Se negado, explique por voz como liberar e ofereça seguir tocando/digitando.
 - Link discreto "Privacidade". Pressionar o logo por 2 s abre o **modo técnico** (seção 12).
 
@@ -149,7 +152,8 @@ Sequência = `modelo.perguntas` + `perguntasComuns`. Cada tipo (seção 7):
 - Se houver `avisos` da IA: faixa amarela com ícone e fala *"Peça para alguém da diretoria ler este ofício antes de enviar."*
 
 ### Tela 4 — Pronto
-- Fala: *"Pronto! O ofício número 14 está feito. Escolha como guardar."*
+- O ofício é salvo em **Ofícios guardados** assim que chega aqui.
+- Fala: *"Prontinho! O ofício está feito e ficou guardado aqui no celular. Agora escolha como quer salvar."*
 - Botões gigantes, com ícone e frase:
   - **Guardar em Word** — "para mexer depois" (`.docx`)
   - **Guardar em PDF** — "para imprimir e assinar" (`.pdf`)
@@ -162,18 +166,20 @@ Sequência = `modelo.perguntas` + `perguntasComuns`. Cada tipo (seção 7):
 ## 6. Voz
 
 ### 6.1 Falar (TTS) — `voz/falar.ts`
-- `speechSynthesis`, `lang = 'pt-BR'`, taxa 0,9, escolher voz pt-BR (preferir nomes com "Google português do Brasil", "Luciana", "Francisca", "Thalita"; esperar `voiceschanged`).
+- `speechSynthesis`, `lang = 'pt-BR'`, **taxa 1,1** (ágil e natural; ajustável no modo técnico), voz mais natural disponível: neurais da Microsoft ("Francisca/Thalita Online (Natural)"), "Google português do Brasil", Apple aprimoradas ("Luciana (Aprimorada)"); esperar `voiceschanged`.
+- Tom humano: frases curtas e coloquiais ("Anotei: …. Está certo?", "Desculpa, não entendi. Pode repetir?", "Prontinho!"). Juntar frases curtas num mesmo trecho falado (menos pausas robóticas), até ~180 caracteres.
 - Quebrar textos longos por frase (o Chrome corta falas longas). `falar()` devolve Promise que resolve no `onend`.
 - **Cancelar a fala antes de ligar o microfone** (senão o app transcreve a própria voz).
 - Se não houver voz pt-BR no aparelho: mostrar aviso no modo técnico e seguir com o texto em destaque.
 - Números, siglas e símbolos lidos certo: pré-processar para fala (`nº` → "número", `COOPACAF` → "Coopacaf", `GT` → "G T", `A/C` → "aos cuidados de", `–` → pausa, `4ª` → "quarta", CNPJ não é lido).
 
 ### 6.2 Ouvir (STT) — `voz/ouvir/`
-Interface única `ouvir({ modo: 'curto' | 'longo', dicas?: string[] }) → { texto, parcial$ }`, com dois motores:
+Interface única `ouvir({ modo: 'curto' | 'longo', dicas?: string[] }) → { texto, parcial$ }`, com dois motores.
+
+**Como a fala termina (obrigatório em toda pergunta de fala):** (1) a pessoa diz **"terminei"**, **"finalizei"**, "acabei" ou "é só isso" no fim — o app encerra e tira o comando do texto; (2) toca no botão verde **"Terminei"**, sempre visível enquanto o app escuta; (3) silêncio depois de ter falado (curto 3,5 s; longo 12 s) ou tempo máximo (curto 40 s; longo 3 min); (4) em sim/não, números e escolha de ofício, assim que a resposta é reconhecida. Se o navegador não confirmar o fim em 1,5 s, o app encerra sozinho com o que ouviu. Antes de ouvir, o app fala: *"Toque no microfone e fale. Quando acabar, diga: terminei. Ou toque no botão verde, Terminei."* Os resultados do modo contínuo do Chrome para Android vêm às vezes acumulados ("quero", "quero pedir"…): juntar sem repetir.
 
 1. **Web Speech API** (`SpeechRecognition` / `webkitSpeechRecognition`), `lang='pt-BR'`, `interimResults=true`.
-   - Curto: `continuous=false`, encerra ~2,5 s após silêncio.
-   - Longo: `continuous=true` com **reinício automático** (o Android encerra sozinho após pausas), acumulando os resultados finais até "Terminei".
+   - Sempre `continuous=true` com **reinício automático** (o Android encerra sozinho após pausas), acumulando os resultados até um dos fins acima. (O fim automático do navegador corta quem fala devagar.)
    - Tratar `no-speech`, `audio-capture`, `not-allowed`, `network` com falas amigáveis (*"Não consegui ouvir. Fale mais perto do celular e tente de novo."*).
 2. **Whisper via Worker** (quando `VITE_API_URL` existe): `MediaRecorder` (Android: `audio/webm;codecs=opus`; iOS: `audio/mp4`), mono, até 3 min; envia ao `POST /transcrever`.
    - Mostrar onda/volume do microfone enquanto grava (Web Audio `AnalyserNode`) para a pessoa ver que está sendo ouvida.
@@ -199,7 +205,7 @@ Tipos de pergunta:
 
 **Derivados (`fluxo/derivados.ts`):** `extensoFeminino` (2→duas, 3→três, 4→quatro, 5→cinco, 6→seis), `data_extenso` a partir de `data_iso` (dia sem zero; dia 1 = "1º"), `entidade_nome_maiusculo`, `municipio_uf`, `ano`.
 
-**Valores iniciais:** `numero` = próximo da numeração (seção 12.3); `data_iso` = hoje; signatário = o `padrao: true` da entidade.
+**Valores iniciais:** `numero` = `XX`; `data_iso` = hoje; `signatario_nome` e `signatario_cargo` vazios (perguntados no fim, opcionais).
 
 **De `entidades.json` para as tags:** `nome`→`entidade_nome` (e `entidade_nome_maiusculo`), `sigla`→`entidade_sigla`, `tipo`→`entidade_tipo`, `artigo`→`entidade_artigo`, `prep`→`entidade_prep`, `cnpj`→`entidade_cnpj`, `endereco`→`entidade_endereco`, `municipio`→`municipio`, `municipio`+`uf`→`municipio_uf` ("Cabo Frio/RJ"), `cidadeDaAssinatura`→`cidade`, `faseAtual` (raiz)→`fase`. Campos iniciados por `_` são notas e devem ser ignorados.
 
@@ -248,7 +254,7 @@ Você é redator de ofícios de uma organização de pesca artesanal do estado d
 
 REGRAS INEGOCIÁVEIS
 1. Não invente nada. Use só o que está na FALA e no CONTEXTO. Não acrescente números, datas, valores, nomes, leis, prazos, lugares, promessas nem consequências que não foram ditos.
-2. Trecho incompreensível: deixe de fora e explique em "avisos" (ex.: "Não entendi o nome do lugar depois de 'perto do'").
+2. Trecho incompreensível: deixe de fora e explique em "avisos" (ex.: "Não entendi o nome do lugar depois de 'perto do'"). Ignore palavras de comando dirigidas ao aplicativo, como "terminei", "finalizei", "acabei" e "é só isso".
 3. Mantenha o pedido exatamente como a pessoa quis: não suavize, não amplie, não mude o destinatário.
 4. Terceira pessoa institucional ("a Cooperativa", "solicita-se"). Sem primeira pessoa, gíria, emoji, ironia ou adjetivos exagerados.
 5. Corrija nomes de lugares e instituições quando a transcrição estiver claramente errada e o nome certo estiver no VOCABULÁRIO (ex.: "pes carte" → "Pescarte").
@@ -320,8 +326,8 @@ Acesso: segurar o logo 2 s + PIN de 4 dígitos (criado no primeiro acesso, guard
 
 1. **Entidade:** formulário com todos os campos de `entidades.json` (nome, sigla, tipo, artigo "A/O", preposição "da/do", CNPJ com máscara e validação de dígitos, endereço, município, cidade da assinatura, signatários). Exportar/importar JSON. Permite várias entidades (colônias e associações dos 10 municípios) e escolher a ativa.
 2. **Editar antes de baixar:** na Revisão, botão extra "Editar texto" (só no modo técnico) com campos para assunto e cada parágrafo.
-3. **Numeração (12.3):** próximo número = maior entre `entidades.json › ultimoNumeroOficio` e o salvo no aparelho, + 1; zera na virada do ano. Incrementa só quando um arquivo é baixado/compartilhado. Aviso fixo: *"A numeração vale para este celular. Se mais de um celular emitir ofícios, combine quem controla os números."*
-4. **Histórico:** últimos 50 ofícios (respostas + metadados, não os arquivos), com "baixar de novo" e "apagar tudo".
+3. **Número do ofício:** sempre `XX`, preenchido à mão pela diretoria (evita números repetidos entre celulares).
+4. **Ofícios guardados** (tela própria, aberta a qualquer pessoa, em `/guardados`, com atalho na abertura): últimos 100 ofícios (respostas + metadados, não os arquivos), cada um com "Abrir e baixar", "Ver e mudar" e "Apagar" (toque duplo). Também listados no modo técnico.
 5. **Voz:** testar microfone e alto-falante, escolher motor (auto/Web Speech/Whisper/teclado), escolher voz TTS, velocidade.
 6. **IA:** mostrar se `VITE_API_URL` está ativo e `GET /saude`.
 
@@ -411,7 +417,7 @@ Para cada modelo em `modelos.json`: abrir o `.docx` com o `InspectModule` do doc
 
 1. **Esqueleto + publicação:** Vite/React/TS, HashRouter, PWA básico, workflow do Pages, página "Olá" no ar. Gerar `README.md` técnico.
 2. **Documentos:** portar `docxParaPdf`, `preencherDocx`, fontes; testes que reproduzem `exemplos/` (texto e nº de páginas); `validar-modelos` no CI.
-3. **Fluxo sem voz:** telas 0–4 com toque e teclado, motor de perguntas, interpolação, derivados, numeração, histórico, revisão com docx-preview, download e compartilhamento.
+3. **Fluxo sem voz:** telas 0–4 com toque e teclado, motor de perguntas, interpolação, derivados, ofícios guardados, revisão com docx-preview, download e compartilhamento.
 4. **Voz:** TTS + Web Speech + normalizadores com testes; leitura do ofício frase a frase.
 5. **Worker:** `/transcrever`, `/redigir`, validação, guarda contra invenção, CORS, limites, testes; integração no app com fallback local.
 6. **Modo técnico + privacidade + como assinar + offline completo.**
@@ -421,7 +427,8 @@ Para cada modelo em `modelos.json`: abrir o `.docx` com o `InspectModule` do doc
 
 ## 18. Critérios de aceite
 
-- [ ] Do toque inicial ao PDF baixado, o modelo **Petrobras** sai em **até 10 toques ou falas** quando a pessoa só confirma os valores propostos (começar, escolher, confirmar modelo, quantidade, pular complemento, número, data, assinatura, revisão, guardar).
+- [ ] Do toque inicial ao PDF baixado, o modelo **Petrobras** sai em **até 10 toques ou falas** quando a pessoa só confirma os valores propostos (começar, escolher, confirmar modelo, quantidade, pular complemento, data, quem assina, cargo, revisão, guardar).
+- [ ] Toda pergunta de fala termina por "terminei"/"finalizei", pelo botão verde "Terminei" ou por silêncio, e o app ensina isso em voz alta.
 - [ ] Os 3 modelos geram `.docx` que abre no Word, LibreOffice, WPS Office e Google Docs, e `.pdf` de 1 página com os dados dos exemplos.
 - [ ] Nenhum documento sai com `{`, `}`, `undefined`, `null` ou campo vazio obrigatório (teste automático procura esses textos no XML e no PDF).
 - [ ] Toda tela fala ao abrir e tem "Ouvir de novo"; todo botão tem texto + ícone.

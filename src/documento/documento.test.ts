@@ -26,22 +26,22 @@ const printer = new PdfPrinter({
   },
 });
 
-const comuns = { ano: '2026', data_iso: '2026-12-02', signatario_nome: 'Miguel Roberto da Silva', signatario_cargo: 'Presidente' };
+const comuns = { numero: 'XX', ano: '2026', data_iso: '2026-12-02', signatario_nome: '', signatario_cargo: '' };
 
-function dadosDe(modeloId: string, numero: string, ajustar: (e: ReturnType<typeof iniciar>) => ReturnType<typeof iniciar>) {
+function dadosDe(modeloId: string, assinante: { signatario_nome: string; signatario_cargo: string }, ajustar: (e: ReturnType<typeof iniciar>) => ReturnType<typeof iniciar>) {
   const modelo = cat.modelos.find((m) => m.id === modeloId)!;
-  const estado = ajustar(iniciar(modelo, cat, { ...comuns, numero }));
+  const estado = ajustar(iniciar(modelo, cat, { ...comuns, ...assinante }));
   return { modelo, dados: montarDados(modelo, entidade, ents.faseAtual, estado.valores) };
 }
 
 const casos = {
-  oficio_petrobras_gt: dadosDe('petrobras_gt', '12', (e) => e),
-  oficio_contadora_ago: dadosDe('contadora_ago', '13', (e) =>
+  oficio_petrobras_gt: dadosDe('petrobras_gt', { signatario_nome: '', signatario_cargo: 'Presidente' }, (e) => e),
+  oficio_contadora_ago: dadosDe('contadora_ago', { signatario_nome: '', signatario_cargo: '' }, (e) =>
     responderRelato(e, 'paragrafos_extras', 'relato', {
       paragrafos: ['Ressalta-se que muitos cooperados têm dúvidas recorrentes sobre a prestação de contas anual, razão pela qual a presença da contabilidade nas assembleias é considerada essencial pela diretoria.'],
       resumo_simples: '', avisos: [], origem: 'ia',
     })),
-  oficio_livre: dadosDe('livre', '14', (e) => {
+  oficio_livre: dadosDe('livre', { signatario_nome: 'Ana dos Santos', signatario_cargo: 'Secretária' }, (e) => {
     let s = responder(e, 'destinatario', 'Secretaria Municipal de Agricultura, Pecuária e Pesca de Cabo Frio');
     s = responder(s, 'ac', 'Secretário(a) Municipal');
     return responderRelato(s, 'paragrafos', 'relato', {
@@ -85,6 +85,16 @@ describe('documentos', () => {
     const semNome = { ...dados };
     delete semNome.signatario_nome;
     expect(() => preencher(ler(`public/modelos/${modelo.arquivo}`), semNome, { titulo: 't', autor: 'a' })).toThrow(/signatario_nome/);
+  });
+
+  it('número sai como XX e, sem nome nem cargo, a assinatura fica para preencher à mão', () => {
+    const { modelo, dados } = casos.oficio_contadora_ago;
+    const t = textoDoDocx(preencher(ler(`public/modelos/${modelo.arquivo}`), dados, { titulo: 't', autor: 'a' }));
+    expect(t[0]).toBe('OFÍCIO Nº XX/2026');
+    const i = t.findIndex((p) => /^_+$/.test(p));
+    expect(t[i + 1]).toBe(''); // linha do nome em branco
+    expect(t[i + 2]).toBe('Cooperativa de Pescadores Artesanais e Familiares de Cabo Frio (COOPACAF)');
+    expect(t.join(' ')).not.toContain('Miguel');
   });
 
   it('complemento falado entra antes do "Diante do exposto"', () => {

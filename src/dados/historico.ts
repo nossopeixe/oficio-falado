@@ -6,19 +6,25 @@ export interface ItemHistorico {
   quando: string;
   entidadeId: string;
   modeloId: string;
+  titulo?: string;
+  destinatario?: string;
   numero: string;
   ano: string;
   assunto: string;
   estado: EstadoFluxo; // respostas, para gerar de novo
 }
 
-const MAX = 50;
+const MAX = 100;
 
 export const listarHistorico = () => ler<ItemHistorico[]>('historico', []);
 
 export function guardarNoHistorico(item: ItemHistorico): void {
   const lista = listarHistorico().filter((i) => i.id !== item.id);
   gravar('historico', [item, ...lista].slice(0, MAX));
+}
+
+export function apagarDoHistorico(id: string): void {
+  gravar('historico', listarHistorico().filter((i) => i.id !== id));
 }
 
 export function apagarHistorico(): void {

@@ -9,7 +9,7 @@ import { BotaoOuvir, Topo, useFalaAoAbrir } from '../ui/componentes';
 import { BotaoMicrofone, useEscuta } from '../ui/Microfone';
 import { RespostaSimNao } from '../ui/RespostaSimNao';
 
-const FALA = 'Que ofício você quer fazer? Toque no desenho para ouvir.';
+const FALA = 'Qual ofício vamos fazer hoje? Toque no desenho para ouvir.';
 
 /** Reconhece o modelo pela fala: "o da Petrobras", "contabilidade", "outro". */
 export function modeloPelaFala(fala: string, modelos: Modelo[]): Modelo | null {
@@ -72,13 +72,14 @@ export default function EscolherOficio() {
         estado={escuta.estado}
         volume={escuta.volume}
         rotulo="Ou toque e diga qual ofício"
+        aoTerminar={() => escuta.parar()}
         aoTocar={() => {
           if (escuta.estado === 'ouvindo') { escuta.parar(); return; }
           escuta.iniciar('curto', (t) => {
             const m = modeloPelaFala(t, cat.modelos);
             if (m) selecionar(m);
-            else void falar('Não entendi. Toque no desenho do ofício.');
-          });
+            else void falar('Desculpa, não entendi. Pode tocar no desenho do ofício?');
+          }, undefined, (t) => modeloPelaFala(t, cat.modelos) !== null);
         }}
       />
       {escuta.erro && <p className="erro" role="alert">{escuta.erro}</p>}

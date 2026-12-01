@@ -15,10 +15,6 @@
       "municipio": "Cabo Frio",
       "uf": "RJ",
       "cidadeDaAssinatura": "Cabo Frio",
-      "ultimoNumeroOficio": { "ano": 2026, "numero": 13 },
-      "signatarios": [
-        { "nome": "Miguel Roberto da Silva", "cargo": "Presidente", "padrao": true }
-      ],
       "_conferir": "Confirmar a razão social exata no cartão CNPJ: os ofícios originais alternam 'Cooperativa de Pescadores' e 'Cooperativa dos Pescadores'."
     }
   ]

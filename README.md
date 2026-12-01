@@ -10,9 +10,9 @@ Aplicativo web (PWA) em que um pescador ou pescadora **fala** e recebe o **ofíc
 
 1. **Toque para começar** → o app se apresenta e pede o microfone.
 2. **Qual ofício?** → Petrobras (reuniões do GT), Contabilidade (Assembleias) ou Outro pedido.
-3. **Perguntas** → quase sempre "Está certo?" (número, data, quem assina). Fala livre só onde não dá para adivinhar.
+3. **Perguntas** → quase sempre "Está certo?". Quem assina e o cargo são perguntados (podem ficar em branco). O número do ofício sai como **XX** para preencher à mão. Para terminar de falar: dizer **"terminei"**/**"finalizei"** ou tocar no botão verde **Terminei**.
 4. **Revisão** → a página aparece como vai sair; o app lê o resumo ou o ofício inteiro.
-5. **Pronto** → Guardar em Word, Guardar em PDF ou Mandar pelo WhatsApp; cartão "Como assinar".
+5. **Pronto** → Guardar em Word, Guardar em PDF ou Mandar pelo WhatsApp; cartão "Como assinar". O ofício fica em **Ofícios guardados** para baixar de novo.
 
 ## Desenvolvimento
 
@@ -50,7 +50,7 @@ Os `.docx` em `public/modelos/` podem ser editados no Word. Os campos são `{nom
 
 ## Modo técnico
 
-Segure o logo "Ofício Falado" por 2 segundos e crie um PIN de 4 números. Ali dá para editar os dados da cooperativa (CNPJ validado), quem assina, a numeração, a voz, o endereço da IA, ver o histórico e, na revisão, editar o texto do ofício.
+Segure o logo "Ofício Falado" por 2 segundos e crie um PIN de 4 números. Ali dá para editar os dados da cooperativa (CNPJ validado), a voz (velocidade padrão 1,1×), o endereço da IA, ver o histórico e, na revisão, editar o texto do ofício.
 
 ## Privacidade e assinatura
 

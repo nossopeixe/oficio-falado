@@ -12,7 +12,7 @@ export const audioEstaLiberado = () => audioLiberado;
 export function useFalaAoAbrir(texto: string | null | undefined, ativo = true) {
   useEffect(() => {
     if (!texto || !ativo || !audioLiberado) return;
-    const t = setTimeout(() => { void falar(texto); }, 250);
+    const t = setTimeout(() => { void falar(texto); }, 120);
     return () => { clearTimeout(t); pararFala(); };
   }, [texto, ativo]);
 }

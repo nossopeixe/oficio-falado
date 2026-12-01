@@ -74,8 +74,9 @@ export interface Entidade {
   municipio: string;
   uf: string;
   cidadeDaAssinatura: string;
+  /** Não usados desde que o número sai como XX e o assinante é perguntado a cada ofício. */
   ultimoNumeroOficio?: { ano: number; numero: number };
-  signatarios: Signatario[];
+  signatarios?: Signatario[];
 }
 
 export interface CatalogoEntidades {

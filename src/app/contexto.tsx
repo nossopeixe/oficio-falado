@@ -1,7 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { carregarEntidades, carregarModelos, entidadeAtiva, salvarEntidadesLocais } from '../dados/catalogo';
 import { apagarRascunho, gravarRascunho, lerRascunho } from '../dados/historico';
-import { proximoNumero } from '../dados/numeracao';
 import { montarDados } from '../fluxo/dados';
 import { iniciar, type EstadoFluxo } from '../fluxo/motor';
 import { hojeIso } from '../normalizar';
@@ -59,14 +58,13 @@ export function ProvedorApp({ children, carregando, falha }: { children: ReactNo
   const comecar = useCallback((modeloId: string) => {
     if (!cat || !entidade) return;
     const m = cat.modelos.find((x) => x.id === modeloId)!;
-    const ano = new Date().getFullYear();
-    const sig = entidade.signatarios.find((s) => s.padrao) ?? entidade.signatarios[0];
+    // Número fica "XX" para preencher à mão; quem assina é perguntado a cada ofício (pode ficar em branco).
     const e = iniciar(m, cat, {
-      numero: String(proximoNumero(entidade, ano)),
-      ano: String(ano),
+      numero: 'XX',
+      ano: String(new Date().getFullYear()),
       data_iso: hojeIso(),
-      signatario_nome: sig?.nome ?? '',
-      signatario_cargo: sig?.cargo ?? '',
+      signatario_nome: '',
+      signatario_cargo: '',
     });
     apagarRascunho();
     setRascunho(null);

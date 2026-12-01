@@ -37,6 +37,10 @@ export const DERIVACOES: Record<string, (v: Valor) => string> = {
 function derivadosFixos(v: Valores): Valores {
   const d: Valores = {};
   if (typeof v.data_iso === 'string' && v.data_iso) d.data_extenso = dataExtenso(v.data_iso);
+  // "Presidente da Cooperativa … (SIGLA)"; sem cargo, só "Cooperativa … (SIGLA)" (preenche à mão se quiser).
+  const cargo = String(v.signatario_cargo ?? '').trim();
+  const entidade = `${v.entidade_nome} (${v.entidade_sigla})`;
+  d.signatario_linha = cargo ? `${cargo} ${v.entidade_prep} ${entidade}` : entidade;
   return d;
 }
 

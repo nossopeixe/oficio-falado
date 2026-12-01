@@ -117,6 +117,8 @@ a { color: var(--mar); }
 .mic-ouvindo { background: var(--perigo); animation: pulsar 1.4s ease-in-out infinite; }
 .mic-pensando { background: var(--turquesa-escuro); }
 .mic-rotulo { font-weight: 700; color: var(--mar-profundo); text-align: center; }
+.instrucao-fim { margin: 0; text-align: center; font-weight: 700; color: var(--texto); background: var(--espuma); border-radius: 12px; padding: 8px 12px; }
+.botao-terminei { justify-content: center; font-size: 1.35rem; min-height: 92px; }
 @keyframes pulsar { 50% { box-shadow: 0 0 0 26px rgba(180, 35, 24, 0.18), var(--sombra); } }
 
 /* Escolha de modelo */
@@ -204,3 +206,15 @@ fieldset { border: 2px solid var(--areia-escura); border-radius: 12px; display: 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Ofícios guardados */
+.lista-guardados { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.cartao-guardado { background: var(--espuma); border-radius: var(--raio); box-shadow: var(--sombra); padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.guardado-topo { display: flex; gap: 12px; align-items: flex-start; color: var(--mar-profundo); }
+.guardado-topo div { display: flex; flex-direction: column; }
+.guardado-destino { color: var(--texto); }
+.guardado-topo small { color: var(--texto-suave); font-size: 0.85rem; }
+.guardado-assunto { margin: 0; font-size: 0.95rem; color: var(--texto); }
+.botao-medio { width: auto; min-height: 60px; flex: 1 1 160px; justify-content: center; font-size: 1rem; }
+.botao-link.perigo { color: var(--perigo); }
+.centro { text-align: center; margin: 0; }

@@ -1,6 +1,6 @@
 {
   "versao": 1,
-  "observacao": "Textos entre chaves em 'fixos' e 'fala' são interpolados pelo app com os dados da entidade e as respostas. Os nomes de campo são os mesmos tags do docxtemplater dentro dos .docx.",
+  "observacao": "Textos entre chaves em 'fixos' e 'fala' são interpolados pelo app com os dados da entidade e as respostas. Os nomes de campo são os mesmos tags do docxtemplater dentro dos .docx. O número do ofício sai como XX (preenchido à mão) e o nome de quem assina é perguntado a cada ofício (pode ficar em branco).",
   "modelos": [
     {
       "id": "petrobras_gt",
@@ -21,7 +21,7 @@
           "tipo": "escolher",
           "campo": "qtd_reunioes",
           "texto": "Quantas reuniões por ano?",
-          "fala": "Quantas reuniões por ano vocês querem com a Petrobras? Toque no número ou fale.",
+          "fala": "Quantas reuniões por ano vocês querem com a Petrobras? Pode tocar no número ou falar.",
           "opcoes": [
             2,
             3,
@@ -41,7 +41,7 @@
           "modoIA": "complemento",
           "opcional": true,
           "texto": "Quer explicar mais alguma coisa?",
-          "fala": "Quer contar por que essas reuniões são importantes para a comunidade? Pode falar do seu jeito. Se não quiser, toque em pular."
+          "fala": "Quer contar por que essas reuniões são importantes para a comunidade? Pode falar do seu jeito. Se não quiser, é só tocar em pular."
         }
       ]
     },
@@ -50,7 +50,7 @@
       "arquivo": "oficio_contadora_ago.docx",
       "icone": "calculadora",
       "titulo": "Contabilidade – Assembleias",
-      "falaCartao": "Ofício para a empresa de contabilidade, pedindo que venha às Assembleias Gerais da cooperativa.",
+      "falaCartao": "Ofício para a contabilidade, pedindo que venham às assembleias da cooperativa.",
       "pedidoResumo": "Diante do exposto, solicita-se a apreciação da presente proposta e a viabilização da participação presencial de representante da empresa nas Assembleias Gerais Ordinárias {entidade_prep} {entidade_sigla}, ao longo da {fase} do PEA Pescarte.",
       "fixos": {
         "destinatario_empresa": "PERES & FERNANDES SOLUÇÕES EMPRESARIAIS LTDA.",
@@ -76,7 +76,7 @@
               "campo": "destinatario_empresa",
               "normalizar": "razaoSocial",
               "texto": "Nome da empresa",
-              "fala": "Fale o nome da empresa de contabilidade."
+              "fala": "Me fala o nome da empresa de contabilidade."
             },
             {
               "id": "pessoa",
@@ -85,7 +85,7 @@
               "normalizar": "nomeProprio",
               "opcional": true,
               "texto": "Nome da pessoa",
-              "fala": "Fale o nome da pessoa que vai receber. Se não souber, diga não sei."
+              "fala": "E o nome da pessoa que vai receber? Se não souber, é só dizer: não sei."
             }
           ]
         },
@@ -96,7 +96,7 @@
           "modoIA": "complemento",
           "opcional": true,
           "texto": "Quer explicar mais alguma coisa?",
-          "fala": "Quer contar por que é importante a contabilidade estar nas assembleias? Pode falar do seu jeito. Se não quiser, toque em pular."
+          "fala": "Quer contar por que é importante a contabilidade estar nas assembleias? Pode falar do seu jeito. Se não quiser, é só tocar em pular."
         }
       ]
     },
@@ -105,7 +105,7 @@
       "arquivo": "oficio_livre.docx",
       "icone": "microfone",
       "titulo": "Outro pedido",
-      "falaCartao": "Outro pedido. Você conta o que precisa e o aplicativo escreve o ofício.",
+      "falaCartao": "Outro pedido. Você me conta o que precisa, e eu escrevo o ofício.",
       "fixos": {
         "vocativo": "Prezados(as) Senhores(as),"
       },
@@ -116,7 +116,7 @@
           "campo": "destinatario",
           "normalizar": "orgao",
           "texto": "Para quem é o ofício?",
-          "fala": "Para quem é o ofício? Fale o nome do órgão, da prefeitura ou da empresa."
+          "fala": "Para quem vai o ofício? Me fala o nome do órgão, da prefeitura ou da empresa."
         },
         {
           "id": "pessoa",
@@ -125,7 +125,7 @@
           "normalizar": "nomeProprio",
           "opcional": true,
           "texto": "Alguma pessoa vai receber?",
-          "fala": "Tem o nome de alguma pessoa que vai receber? Se não tiver, diga não."
+          "fala": "Tem o nome de alguma pessoa que vai receber? Se não tiver, é só dizer: não."
         },
         {
           "id": "relato",
@@ -134,32 +134,12 @@
           "modoIA": "oficioCompleto",
           "opcional": false,
           "texto": "Conte o que vocês precisam",
-          "fala": "Agora conte o que vocês precisam e por quê. Fale com calma, do seu jeito. Quando terminar, toque em terminei."
+          "fala": "Agora me conta o que vocês precisam e por quê. Fala com calma, do seu jeito."
         }
       ]
     }
   ],
   "perguntasComuns": [
-    {
-      "id": "numero",
-      "tipo": "confirmarValor",
-      "campos": [
-        "numero",
-        "ano"
-      ],
-      "texto": "Ofício nº {numero}/{ano}",
-      "fala": "Este é o ofício número {numero} de {ano}. Está certo?",
-      "seNao": [
-        {
-          "id": "numero_falado",
-          "tipo": "falar",
-          "campo": "numero",
-          "normalizar": "numero",
-          "texto": "Número do ofício",
-          "fala": "Fale o número do ofício."
-        }
-      ]
-    },
     {
       "id": "data",
       "tipo": "confirmarValor",
@@ -167,7 +147,7 @@
         "data_extenso"
       ],
       "texto": "{cidade}, {data_extenso}",
-      "fala": "A data do ofício é {data_extenso}. Está certo?",
+      "fala": "A data do ofício fica {data_extenso}. Está certo?",
       "seNao": [
         {
           "id": "data_falada",
@@ -175,37 +155,27 @@
           "campo": "data_iso",
           "normalizar": "data",
           "texto": "Data do ofício",
-          "fala": "Fale a data do ofício. Por exemplo: dois de dezembro."
+          "fala": "Me fala a data do ofício. Por exemplo: dois de dezembro."
         }
       ]
     },
     {
-      "id": "assinatura",
-      "tipo": "confirmarValor",
-      "campos": [
-        "signatario_nome",
-        "signatario_cargo"
-      ],
-      "texto": "{signatario_nome}\n{signatario_cargo}",
-      "fala": "Quem assina é {signatario_nome}, {signatario_cargo}. Está certo?",
-      "seNao": [
-        {
-          "id": "assinante_nome",
-          "tipo": "falar",
-          "campo": "signatario_nome",
-          "normalizar": "nomeProprio",
-          "texto": "Quem vai assinar?",
-          "fala": "Fale o nome completo de quem vai assinar."
-        },
-        {
-          "id": "assinante_cargo",
-          "tipo": "falar",
-          "campo": "signatario_cargo",
-          "normalizar": "cargo",
-          "texto": "Qual o cargo?",
-          "fala": "Qual o cargo dessa pessoa? Por exemplo: presidente, vice-presidente, secretário."
-        }
-      ]
+      "id": "assinante_nome",
+      "tipo": "falar",
+      "campo": "signatario_nome",
+      "normalizar": "nomeProprio",
+      "opcional": true,
+      "texto": "Quem vai assinar?",
+      "fala": "Quem vai assinar o ofício? Me fala o nome completo. Se ainda não souber, é só tocar em pular, que fica em branco para escrever à mão."
+    },
+    {
+      "id": "assinante_cargo",
+      "tipo": "falar",
+      "campo": "signatario_cargo",
+      "normalizar": "cargo",
+      "opcional": true,
+      "texto": "Qual o cargo?",
+      "fala": "E qual é o cargo de quem assina na cooperativa? Por exemplo: presidente ou secretária. Se não souber, é só tocar em pular."
     }
   ]
 }

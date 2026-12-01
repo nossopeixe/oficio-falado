@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 /**
  * Substitui o reconhecimento de voz e a fala do navegador por versões simuladas:
  * cada vez que o app liga o microfone, a próxima frase de window.__falas é "ouvida".
+ * Como o Chrome no modo contínuo, só encerra quando o app pede (stop) — o app é que decide o fim.
  * Tudo o que o app fala fica em window.__falado.
  */
 export async function simularVoz(page: Page) {
@@ -21,8 +22,10 @@ export async function simularVoz(page: Page) {
         const frase = this.pendente;
         this.pendente = undefined;
         if (frase === undefined) return false;
-        const r = [{ transcript: frase }] as unknown as { isFinal: boolean; 0: { transcript: string } };
-        (r as { isFinal: boolean }).isFinal = true;
+        // Frase começando com "~" chega só como resultado parcial (o navegador ainda não confirmou).
+        const parcial = frase.startsWith('~');
+        const r = [{ transcript: parcial ? frase.slice(1) : frase }] as unknown as { isFinal: boolean; 0: { transcript: string } };
+        (r as { isFinal: boolean }).isFinal = !parcial;
         this.onresult?.({ resultIndex: 0, results: [r] });
         return true;
       }
@@ -37,7 +40,12 @@ export async function simularVoz(page: Page) {
         }, 60);
       }
       // Como no Chrome: ao parar, entrega o que já foi ouvido e depois encerra.
-      stop() { if (!this.parado) { this.parado = true; setTimeout(() => { this.emitir(); this.onend?.(); }, 20); } }
+      // window.__semOnend simula navegador que não avisa o fim (o app tem de encerrar sozinho).
+      stop() {
+        if (this.parado) return;
+        this.parado = true;
+        setTimeout(() => { this.emitir(); if (!(w as unknown as { __semOnend?: boolean }).__semOnend) this.onend?.(); }, 20);
+      }
       abort() { this.stop(); }
     }
     w.SpeechRecognition = ReconhecimentoFalso;

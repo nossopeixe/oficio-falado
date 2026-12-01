@@ -20,9 +20,9 @@ export function RespostaSimNao({ aoSim, aoNao, sim = 'Sim, está certo', nao = '
       else if (r === false) aoNao();
       else {
         setFalhas((f) => f + 1);
-        void falar('Não entendi. Diga sim ou não, ou toque num botão.');
+        void falar('Desculpa, não entendi. Pode dizer sim ou não, ou tocar num botão.');
       }
-    }, () => setFalhas(2));
+    }, () => setFalhas(2), (t) => simNao(t) !== null);
   };
 
   return (

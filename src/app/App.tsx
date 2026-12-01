@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import Abertura from '../telas/Abertura';
 import EscolherOficio from '../telas/EscolherOficio';
+import Guardados from '../telas/Guardados';
 import { ComoAssinar, Privacidade } from '../telas/Informativas';
 import Pergunta from '../telas/Pergunta';
 import Pronto from '../telas/Pronto';
@@ -25,6 +26,7 @@ export default function App() {
             <Route path="/pergunta" element={<Pergunta />} />
             <Route path="/revisao" element={<Revisao />} />
             <Route path="/pronto" element={<Pronto />} />
+            <Route path="/guardados" element={<Guardados />} />
             <Route path="/assinar" element={<ComoAssinar />} />
             <Route path="/privacidade" element={<Privacidade />} />
             <Route path="/tecnico" element={<Tecnico />} />
