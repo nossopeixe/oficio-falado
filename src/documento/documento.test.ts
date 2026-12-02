@@ -115,7 +115,7 @@ describe('qualquer cooperativa do PEA Pescarte', () => {
     ]);
   });
 
-  it('tem as 12 cooperativas do Painel PGTRs, cada uma no seu município', () => {
+  it('tem as 14 cooperativas (12 do Painel PGTRs + 2 de São João da Barra), cada uma no seu município', () => {
     const porMunicipio = Object.fromEntries(
       ents.municipios.map((m) => [m.id, entidadesDoMunicipio(ents, m.id).map((e) => e.sigla).sort()]),
     );
@@ -129,7 +129,7 @@ describe('qualquer cooperativa do PEA Pescarte', () => {
       quissama: ['COOPEBBR', 'COOPESCA'],
       'rio-das-ostras': ['COOPEAPRO'],
       'sao-francisco-de-itabapoana': ['COOPEASFI'],
-      'sao-joao-da-barra': [],
+      'sao-joao-da-barra': ['COOPEARTE 5ºDistrito', 'COOPESPA-SJB'],
     });
   });
 
@@ -145,6 +145,12 @@ describe('qualquer cooperativa do PEA Pescarte', () => {
     expect(entidadePelaFala('a de aquicultura de campos', campos)?.sigla).toBe('COOPACAMP');
     expect(entidadePelaFala('a de campos e quissamã', campos)?.sigla).toBe('COOPESCA');
     expect(entidadePelaFala('coopacamp', campos)?.sigla).toBe('COOPACAMP');
+    const sjb = entidadesDoMunicipio(ents, 'sao-joao-da-barra');
+    expect(entidadePelaFala('coopespa', sjb)?.sigla).toBe('COOPESPA-SJB');
+    expect(entidadePelaFala('é a coopearte', sjb)?.sigla).toBe('COOPEARTE 5ºDistrito');
+    expect(entidadePelaFala('a do quinto distrito', sjb)?.sigla).toBe('COOPEARTE 5ºDistrito');
+    expect(entidadePelaFala('pescadores e pescadoras', sjb)?.sigla).toBe('COOPESPA-SJB');
+    expect(entidadePelaFala('a de são joão da barra', sjb)).toBeNull(); // serve para as duas
   });
 
   it('cooperativa só com sigla e sem CNPJ: cabeçalho com a sigla e sem linhas vazias', () => {
@@ -172,6 +178,28 @@ describe('qualquer cooperativa do PEA Pescarte', () => {
     const modelo = cat.modelos.find((m) => m.id === 'petrobras_gt')!;
     const v = valoresIniciais(modelo, cat, entidade, '2026-12-02');
     expect(v.ac).toBeUndefined();
+  });
+});
+
+describe('São João da Barra: COOPEARTE 5ºDistrito e COOPESPA-SJB', () => {
+  const sjb = ents.municipios.find((m) => m.id === 'sao-joao-da-barra')!;
+  const pet = cat.modelos.find((m) => m.id === 'petrobras_gt')!;
+  it.each([
+    ['coopearte-5-distrito', 'COOPERATIVA DE PESCADORES ARTESANAIS DO 5º DISTRITO DE SÃO JOÃO DA BARRA (COOPEARTE 5ºDistrito)',
+      'Cooperativa de Pescadores Artesanais do 5º Distrito de São João da Barra – COOPEARTE 5ºDistrito'],
+    ['coopespa-sjb', 'COOPERATIVA DE PESCADORES E PESCADORAS ARTESANAIS DE SÃO JOÃO DA BARRA (COOPESPA-SJB)',
+      'Cooperativa de Pescadores e Pescadoras Artesanais de São João da Barra – COOPESPA-SJB'],
+  ])('%s: cabeçalho, abertura, assinatura e cidade', (id, cabecalho, abertura) => {
+    const e = ents.entidades.find((x) => x.id === id)!;
+    const v = { ...iniciar(pet, cat, valoresIniciais(pet, cat, e, '2026-12-02')).valores, signatario_cargo: 'Presidente' };
+    const d = montarDados(pet, e, sjb, ents.faseAtual, v);
+    const t = textoDoDocx(preencher(ler('public/modelos/oficio_petrobras_gt.docx'), d, { titulo: 't', autor: 'a' })).join('\n');
+    expect(t).toContain(cabecalho);
+    expect(t).toContain(`A ${abertura}, por meio`);
+    expect(t).toContain('no município de São João da Barra/RJ');
+    expect(t).toContain(`Presidente da ${e.nome} (${e.sigla})`);
+    expect(t).toContain('São João da Barra, 2 de dezembro de 2026');
+    expect(t).not.toMatch(/CNPJ|COOPACAF|Cabo Frio/);
   });
 });
 

@@ -247,12 +247,38 @@ test('Com IA (Worker simulado): Whisper transcreve e o complemento da IA entra n
   expect(texto).toMatch(/desconfiança e reforça a necessidade de esclarecimentos presenciais\.\s+Diante do exposto/);
 });
 
-test('Município sem cooperativa no painel (São João da Barra): a pessoa fala o nome e a sigla, e o ofício sai com eles', async ({ page }) => {
+test('São João da Barra: COOPEARTE 5ºDistrito e COOPESPA-SJB na lista, escolha pela voz', async ({ page }) => {
   await page.getByRole('button', { name: /Toque para começar/ }).click();
-  // Município pela voz
   await dizer(page, 'é de são joão da barra');
   await page.getByRole('button', { name: /fale o município/ }).click();
   await expect(page.locator('.rotulo-pequeno')).toHaveText('São João da Barra');
+  await expect(page.locator('.cartao-cooperativa strong')).toHaveText(['COOPEARTE 5ºDistrito', 'COOPESPA-SJB']);
+  await expect(page.getByRole('button', { name: /^COOPEARTE 5ºDistrito/ })).toContainText('Cooperativa de Pescadores Artesanais do 5º Distrito de São João da Barra');
+  await expect(page.getByRole('button', { name: /^COOPESPA-SJB/ })).toContainText('Cooperativa de Pescadores e Pescadoras Artesanais de São João da Barra');
+  // Falar só "coopespa" basta
+  await dizer(page, 'é a coopespa');
+  await page.getByRole('button', { name: /fale o nome/ }).click();
+  await expect(page.locator('.rotulo-pequeno')).toHaveText('COOPESPA-SJB · São João da Barra');
+
+  await page.getByRole('button', { name: /Petrobras/ }).click();
+  await page.getByRole('button', { name: /Sim, é esse/ }).click();
+  await page.getByRole('button', { name: /^3/ }).click();
+  await page.getByRole('button', { name: /Pular/ }).click();
+  await terminarComuns(page, { cargo: 'presidente', cidade: 'São João da Barra' });
+  await page.getByRole('button', { name: /Está tudo certo/ }).click();
+  const [word] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /Guardar em Word/ }).click()]);
+  expect(word.suggestedFilename()).toBe(`Oficio_COOPESPASJB_Petrobras_${HOJE}.docx`);
+  const texto = textoDocx(await ler(word));
+  expect(texto).toContain('COOPERATIVA DE PESCADORES E PESCADORAS ARTESANAIS DE SÃO JOÃO DA BARRA (COOPESPA-SJB)');
+  expect(texto).toContain('Presidente da Cooperativa de Pescadores e Pescadoras Artesanais de São João da Barra (COOPESPA-SJB)');
+  expect(texto).toContain('São João da Barra,');
+  expect(texto).not.toMatch(/CNPJ|COOPACAF/);
+});
+
+test('Outra cooperativa (fora da lista): a pessoa fala o nome e a sigla, e o ofício sai com eles', async ({ page }) => {
+  await page.getByRole('button', { name: /Toque para começar/ }).click();
+  await page.getByRole('button', { name: /^São João da Barra/ }).click();
+  await page.getByRole('button', { name: /Outra cooperativa/ }).click();
   await dizer(page, 'cooperativa dos pescadores artesanais de atafona, terminei');
   await mic(page).click();
   await expect(page.locator('.valor-destaque')).toHaveText('Cooperativa dos Pescadores Artesanais de Atafona');

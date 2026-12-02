@@ -47,7 +47,7 @@ public/modelos/
   oficio_contadora_ago.docx      ← modelo docxtemplater (contabilidade – Assembleias Gerais)
   oficio_livre.docx              ← modelo genérico (Outro assunto)
   modelos.json                   ← perguntas, falas e valores fixos de cada modelo
-  entidades.json                 ← 10 municípios do PEA Pescarte + 12 cooperativas do Painel PGTRs (nome, sigla, CNPJ, endereço, municípios)
+  entidades.json                 ← 10 municípios do PEA Pescarte + 14 cooperativas (12 do Painel PGTRs + COOPEARTE 5ºDistrito e COOPESPA-SJB em São João da Barra)
 public/fonts/
   LiberationSans-*.ttf           ← métrica idêntica à Arial (para o PDF) + LICENSE-OFL.txt
 referencia/

@@ -1,7 +1,7 @@
 {
   "versao": 2,
   "faseAtual": "4ª Fase",
-  "fonte": "Municípios do PEA Pescarte e as 12 cooperativas que aparecem no Painel PGTRs, página pública /empreendimentos (consultada em 01/12/2026). O painel não traz endereço nem a maioria dos CNPJs: sem eles o ofício sai sem essas linhas. COOPMAB e COOPEAPRO só têm sigla: o app pergunta o nome completo na hora. São João da Barra ainda não tem cooperativa informada no painel: a pessoa fala o nome.",
+  "fonte": "Municípios do PEA Pescarte e as 14 cooperativas: 12 que aparecem no Painel PGTRs, página pública /empreendimentos (consultada em 01/12/2026). O painel não traz endereço nem a maioria dos CNPJs: sem eles o ofício sai sem essas linhas. COOPMAB e COOPEAPRO só têm sigla: o app pergunta o nome completo na hora. São João da Barra: COOPEARTE 5ºDistrito e COOPESPA-SJB, informadas pelo Rafael em 02/12/2026 (não estão no painel).",
   "municipios": [
     {
       "id": "arraial-do-cabo",
@@ -258,6 +258,34 @@
       "cnpj": "45.587.163/0001-50",
       "endereco": "",
       "_conferir": "UBP de São Francisco de Itabapoana. CNPJ tirado do histórico do PGTR. Completar endereço."
+    },
+    {
+      "id": "coopearte-5-distrito",
+      "municipios": [
+        "sao-joao-da-barra"
+      ],
+      "nome": "Cooperativa de Pescadores Artesanais do 5º Distrito de São João da Barra",
+      "sigla": "COOPEARTE 5ºDistrito",
+      "tipo": "Cooperativa",
+      "artigo": "A",
+      "prep": "da",
+      "cnpj": "",
+      "endereco": "",
+      "_conferir": "Informada pelo Rafael em 02/12/2026 (não está no Painel PGTRs). Sigla escrita como ele passou ('COOPEARTE 5ºDistrito'); confirmar no cartão CNPJ. Completar CNPJ e endereço."
+    },
+    {
+      "id": "coopespa-sjb",
+      "municipios": [
+        "sao-joao-da-barra"
+      ],
+      "nome": "Cooperativa de Pescadores e Pescadoras Artesanais de São João da Barra",
+      "sigla": "COOPESPA-SJB",
+      "tipo": "Cooperativa",
+      "artigo": "A",
+      "prep": "da",
+      "cnpj": "",
+      "endereco": "",
+      "_conferir": "Informada pelo Rafael em 02/12/2026 (não está no Painel PGTRs). Completar CNPJ e endereço."
     }
   ]
 }

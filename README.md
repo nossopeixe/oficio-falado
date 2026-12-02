@@ -31,7 +31,7 @@ Variáveis de build: `VITE_BASE` (caminho no Pages, ex.: `/oficio-falado/`) e `V
 ## Estrutura
 
 ```
-public/modelos/      modelos Word (docxtemplater) + modelos.json (perguntas) + entidades.json (10 municípios e 12 cooperativas do Painel PGTRs)
+public/modelos/      modelos Word (docxtemplater) + modelos.json (perguntas) + entidades.json (10 municípios e 14 cooperativas)
 public/fonts/        Liberation Sans (métrica da Arial) para o PDF — licença OFL
 src/documento/       preencher .docx, converter .docx → PDF (pdfmake), baixar e compartilhar
 src/fluxo/           motor de perguntas e montagem dos dados do ofício
@@ -51,7 +51,7 @@ Os `.docx` em `public/modelos/` podem ser editados no Word. Os campos são `{nom
 
 ## Cooperativas e municípios
 
-`public/modelos/entidades.json` traz os 10 municípios do PEA Pescarte e as 12 cooperativas da página pública de PGTRs do Painel (consultada em 01/12/2026): COOPACAF (Cabo Frio), COOPEMAR, COOPEMAJUP e COOPAMASS (Arraial do Cabo), COOPMAB (Búzios), COOPESCA (Campos e Quissamã), COOPACAMP (Campos), COOPAACAR (Carapebus), COOPAMAC (Macaé), COOPEBBR (Quissamã), COOPEAPRO (Rio das Ostras) e COOPEASFI (São Francisco de Itabapoana). São João da Barra ainda não tem cooperativa no painel.
+`public/modelos/entidades.json` traz os 10 municípios do PEA Pescarte e as cooperativas: 12 da página pública de PGTRs do Painel (consultada em 01/12/2026): COOPACAF (Cabo Frio), COOPEMAR, COOPEMAJUP e COOPAMASS (Arraial do Cabo), COOPMAB (Búzios), COOPESCA (Campos e Quissamã), COOPACAMP (Campos), COOPAACAR (Carapebus), COOPAMAC (Macaé), COOPEBBR (Quissamã), COOPEAPRO (Rio das Ostras) e COOPEASFI (São Francisco de Itabapoana). Em São João da Barra, que não tem cooperativa no painel, entraram a **COOPEARTE 5ºDistrito** (Cooperativa de Pescadores Artesanais do 5º Distrito de São João da Barra) e a **COOPESPA-SJB** (Cooperativa de Pescadores e Pescadoras Artesanais de São João da Barra), informadas em 02/12/2026. Total: 14.
 
 - O cabeçalho, o CNPJ, o endereço e a assinatura se ajustam à cooperativa escolhida; linhas sem dado (CNPJ, endereço) somem do ofício.
 - Só a COOPACAF e a COOPEASFI têm CNPJ no catálogo; nenhuma além da COOPACAF tem endereço. Complete no modo técnico (vale para aquele celular) ou no próprio `entidades.json` (vale para todos). O campo `_conferir` de cada uma diz o que falta.

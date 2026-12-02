@@ -29,7 +29,7 @@ Cota grátis do Workers AI: 10.000 *neurons*/dia (renova às 21h de Brasília). 
 7. (Opcional, **pago por uso**) Voz mais natural: em `worker/wrangler.toml`, tire o `#` de `TTS_MODELO` (ex.: `xai/grok-tts`) e `TTS_VOZ`, e rode `npm run worker:deploy` de novo. O app passa a usar essa voz sozinho; sem isso, usa a voz do celular a 1,2×.
 
 ## 4. Conferir antes de usar com os pescadores
-- **Cooperativas:** o app já traz as 12 cooperativas do Painel PGTRs, por município. Falta completar **CNPJ e endereço** da maioria e o **nome completo da COOPMAB e da COOPEAPRO** (o painel só tem a sigla). Sem isso o ofício sai sem essas linhas. Complete em `public/modelos/entidades.json` (campo `_conferir` diz o que falta em cada uma).
+- **Cooperativas:** o app já traz 14 cooperativas por município: as 12 do Painel PGTRs e, em São João da Barra, a COOPEARTE 5ºDistrito e a COOPESPA-SJB. Falta completar **CNPJ e endereço** da maioria e o **nome completo da COOPMAB e da COOPEAPRO** (o painel só tem a sigla). Sem isso o ofício sai sem essas linhas. Complete em `public/modelos/entidades.json` (campo `_conferir` diz o que falta em cada uma).
 - **COOPACAMP:** no painel, o nome está "Pescadores e Pescadores"; o app usa "Pescadores e Pescadoras" (como no histórico do PGTR). Confirme no cartão CNPJ.
 - **Razão social da COOPACAF:** os ofícios originais alternam "Cooperativa **de** Pescadores" e "Cooperativa **dos** Pescadores". O app usa "de". Confira no cartão CNPJ e ajuste no modo técnico (ou em `public/modelos/entidades.json`).
 - **Número do ofício:** sai como **XX** para preencher à mão. **Quem assina** é perguntado a cada ofício (pode ficar em branco).

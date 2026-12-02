@@ -4,6 +4,8 @@ it('paraFala', () => {
   expect(paraFala('Ofício nº 14/2026 guardado no celular')).toBe('Ofício número 14 de 2026 guardado no celular');
   expect(paraFala('OFÍCIO Nº 12/2026')).toBe('Ofício número 12 de 2026'); // maiúsculas lidas como palavra
   expect(paraFala('COOPMAB e PERES & FERNANDES')).toBe('Coopmab e Peres e Fernandes');
+  expect(paraFala('COOPEARTE 5ºDistrito')).toBe('Coopearte quinto Distrito');
+  expect(paraFala('do 5º Distrito, 1º de dezembro')).toBe('do quinto Distrito, primeiro de dezembro');
   expect(paraFala('A/C: Gizelle')).toBe('aos cuidados de Gizelle');
   expect(paraFala('Prezados(as) Senhores(as), 4ª Fase do PEA Pescarte – COOPACAF')).toBe('Prezados Senhores, quarta Fase do Pêa Pescarte, Coopacáfi');
 });

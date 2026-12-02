@@ -94,6 +94,10 @@ export function entidadePelaFala(fala: string, entidades: Entidade[]): Entidade 
   const junto = t.replace(/ /g, '');
   const porSigla = entidades.filter((e) => e.sigla.length >= 5 && junto.includes(chave(e.sigla).replace(/ /g, '')));
   if (porSigla.length === 1) return porSigla[0];
+  // só a parte principal da sigla: "coopespa" (COOPESPA-SJB), "coopearte" (COOPEARTE 5ºDistrito)
+  const principal = (e: Entidade) => chave(e.sigla).split(' ')[0];
+  const porPrincipal = entidades.filter((e) => principal(e).length >= 5 && junto.includes(principal(e)));
+  if (porPrincipal.length === 1) return porPrincipal[0];
   // por palavras marcantes do nome: só contam as que aparecem em uma única cooperativa da lista
   const vazias = new Set(['cooperativa', 'associacao', 'colonia', 'de', 'da', 'do', 'dos', 'das', 'e']);
   const palavrasDe = (e: Entidade) => [...new Set(chave(e.nome).split(' ').filter((p) => p.length > 3 && !vazias.has(p)))];

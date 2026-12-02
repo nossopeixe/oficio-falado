@@ -60,6 +60,7 @@ function esperarVozes(): Promise<void> {
 }
 
 const ORDINAIS_F = ['', 'primeira', 'segunda', 'terceira', 'quarta', 'quinta', 'sexta'];
+const ORDINAIS_M = ['', 'primeiro', 'segundo', 'terceiro', 'quarto', 'quinto', 'sexto', 'sétimo', 'oitavo', 'nono', 'décimo'];
 
 /** Ajusta o texto escrito para ser lido em voz alta corretamente. */
 export function paraFala(texto: string): string {
@@ -68,7 +69,7 @@ export function paraFala(texto: string): string {
     .replace(/A\/C:?/g, 'aos cuidados de')
     .replace(/\b(\d+)\/(\d{4})\b/g, '$1 de $2')
     .replace(/(?<!\p{N})([1-6])ª/gu, (_, n: string) => ORDINAIS_F[Number(n)])
-    .replace(/(?<!\p{N})1º/gu, 'primeiro')
+    .replace(/(?<!\p{N})(10|[1-9])º\s*/gu, (_, n: string) => `${ORDINAIS_M[Number(n)]} `)
     .replace(/\bCOOPACAF\b/g, 'Coopacáfi')
     // Palavras longas em maiúsculas (siglas de cooperativa, nomes de empresa) lidas como palavra, não soletradas
     .replace(/(?<!\p{L})(\p{Lu}{5,})(?!\p{L})/gu, (p: string) => p[0] + p.slice(1).toLocaleLowerCase('pt-BR'))
